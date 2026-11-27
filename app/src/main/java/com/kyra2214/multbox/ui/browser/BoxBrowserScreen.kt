@@ -261,7 +261,10 @@ private fun BrowserWorkspace(
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
     val contextHistory by contextRepository.observeForBox(profile.id).collectAsState(initial = emptyList())
-    val activeProjectName = contextHistory.firstOrNull()?.projectName ?: profile.displayName
+    var activeProjectName by remember(profile.id) { mutableStateOf(profile.displayName) }
+    LaunchedEffect(contextHistory.firstOrNull()?.projectName) {
+        contextHistory.firstOrNull()?.projectName?.let { activeProjectName = it }
+    }
     val projectReferences by projectMemoryManager.observeReferences(activeProjectName).collectAsState(initial = emptyList())
 
     var address by remember(profile.id) {
@@ -753,6 +756,7 @@ private fun BrowserWorkspace(
             onDismiss = { showMetadataDialog = false },
             onGenerate = { metadata ->
                 showMetadataDialog = false
+                activeProjectName = metadata.projectName
                 scope.launch {
                     runCatching { projectMemoryManager.save(metadata) }
                         .onFailure { error -> onError("Não foi possível salvar a memória do projeto", error.message ?: "Erro desconhecido.") }
@@ -781,6 +785,7 @@ private fun BrowserWorkspace(
             defaultProjectName = activeProjectName,
             onDismiss = { importPreview = null },
             onConfirm = { projectName ->
+                activeProjectName = projectName
                 scope.launch {
                     runCatching {
                         val saved = contextVersionManager.saveImported(
