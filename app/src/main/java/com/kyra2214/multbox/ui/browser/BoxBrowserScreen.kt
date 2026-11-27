@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -535,8 +536,9 @@ private fun BrowserWorkspace(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(onClick = controller::goBack, enabled = browserState.canGoBack) {
@@ -868,60 +870,60 @@ private fun BrowserWorkspace(
                 }
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Contexto Multbox", markdown))
-                        Toast.makeText(context, "Markdown copiado.", Toast.LENGTH_SHORT).show()
-                    }) { Text("Copiar") }
-                    TextButton(onClick = {
-                        pendingExportMarkdown = markdown
-                        val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
-                        exportMarkdownLauncher.launch("$fileName.md")
-                    }) { Text("Exportar .MD") }
-                    TextButton(onClick = {
-                        val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
-                        runCatching { ContextFileShareManager.share(context, markdown, fileName) }
-                            .onFailure { error -> onError("Não foi possível compartilhar", error.message ?: "Erro desconhecido.") }
-                    }) { Text("Compartilhar") }
-                    if (pendingRawCapture != null && pendingContextMetadata != null && pendingContextDocument != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = {
-                            val capture = pendingRawCapture
-                            val metadata = pendingContextMetadata
-                            val document = pendingContextDocument
-                            if (capture != null && metadata != null && document != null) {
-                                scope.launch {
-                                    runCatching {
-                                        contextVersionManager.save(
-                                            capture,
-                                            metadata,
-                                            document
-                                        )
-                                    }.onSuccess { saved ->
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Contexto Multbox", markdown))
+                            Toast.makeText(context, "Markdown copiado.", Toast.LENGTH_SHORT).show()
+                        }) { Text("Copiar") }
+                        TextButton(onClick = {
+                            pendingExportMarkdown = markdown
+                            val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
+                            exportMarkdownLauncher.launch("$fileName.md")
+                        }) { Text("Exportar .MD") }
+                        TextButton(onClick = {
+                            val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
+                            runCatching { ContextFileShareManager.share(context, markdown, fileName) }
+                                .onFailure { error -> onError("Não foi possível compartilhar", error.message ?: "Erro desconhecido.") }
+                        }) { Text("Compartilhar") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (pendingRawCapture != null && pendingContextMetadata != null && pendingContextDocument != null) {
+                            TextButton(onClick = {
+                                val capture = pendingRawCapture
+                                val metadata = pendingContextMetadata
+                                val document = pendingContextDocument
+                                if (capture != null && metadata != null && document != null) {
+                                    scope.launch {
                                         runCatching {
-                                            projectMemoryManager.addReferences(metadata.projectName, document.markdown)
+                                            contextVersionManager.save(capture, metadata, document)
+                                        }.onSuccess { saved ->
+                                            runCatching {
+                                                projectMemoryManager.addReferences(metadata.projectName, document.markdown)
+                                            }
+                                            Toast.makeText(
+                                                context,
+                                                "Contexto salvo · versão ${saved.version}.",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            pendingRawCapture = null
+                                            pendingContextMetadata = null
+                                            pendingContextDocument = null
+                                        }.onFailure { error ->
+                                            onError(
+                                                "Não foi possível salvar o contexto",
+                                                error.message ?: "Erro desconhecido."
+                                            )
                                         }
-                                        Toast.makeText(
-                                            context,
-                                            "Contexto salvo · versão ${saved.version}.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        pendingRawCapture = null
-                                        pendingContextMetadata = null
-                                        pendingContextDocument = null
-                                    }.onFailure { error ->
-                                        onError(
-                                            "Não foi possível salvar o contexto",
-                                            error.message ?: "Erro desconhecido."
-                                        )
                                     }
                                 }
+                            }) {
+                                Text("Salvar no Box")
                             }
-                        }) {
-                            Text("Salvar no Box")
                         }
+                        TextButton(onClick = { contextPreview = null }) { Text("Fechar") }
                     }
-                    TextButton(onClick = { contextPreview = null }) { Text("Fechar") }
                 }
             }
         )
