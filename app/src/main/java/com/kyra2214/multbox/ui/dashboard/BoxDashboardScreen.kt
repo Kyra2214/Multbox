@@ -34,6 +34,7 @@ import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.box.usecase.CreateBoxUseCase
+import com.kyra2214.multbox.core.box.usecase.CloneBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxResult
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.RenameBoxUseCase
@@ -56,6 +57,7 @@ fun BoxDashboardScreen(
 
     val createBox = remember(repository) { CreateBoxUseCase(repository) }
     val renameBox = remember(repository) { RenameBoxUseCase(repository) }
+    val cloneBox = remember(repository) { CloneBoxUseCase(repository) }
     val selectBox = remember(repository, selectedBoxStore) {
         SelectBoxUseCase(repository, selectedBoxStore)
     }
@@ -104,6 +106,18 @@ fun BoxDashboardScreen(
                         onRename = {
                             renameTarget = profile
                             renameValue = profile.displayName
+                        },
+                        onClone = {
+                            scope.launch {
+                                runCatching { cloneBox(profile.id) }
+                                    .onSuccess { clone ->
+                                        if (clone != null) selectedBoxStore.setSelected(clone.id)
+                                        else onError("Box não encontrada", "Não foi possível clonar a Box de origem.")
+                                    }
+                                    .onFailure { error ->
+                                        onError("Não foi possível clonar", error.message ?: "Erro desconhecido.")
+                                    }
+                            }
                         },
                         onDelete = { deleteTarget = profile }
                     )
@@ -251,6 +265,7 @@ private fun BoxProfileCard(
     selected: Boolean,
     onSelect: () -> Unit,
     onRename: () -> Unit,
+    onClone: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -290,6 +305,11 @@ private fun BoxProfileCard(
                 }
                 OutlinedButton(onClick = onRename) {
                     Text("Renomear")
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onClone) {
+                    Text("Clonar")
                 }
                 TextButton(onClick = onDelete) {
                     Text("Excluir")
