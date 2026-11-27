@@ -62,7 +62,12 @@ class BrowserController {
     }
 
     fun evaluateJavascript(script: String, onResult: (String?) -> Unit) {
-        webView?.evaluateJavascript(script) { result -> onResult(result) }
+        val current = webView
+        if (current == null) {
+            onResult(null)
+            return
+        }
+        current.evaluateJavascript(script) { result -> onResult(result) }
     }
 
     fun stop() {
