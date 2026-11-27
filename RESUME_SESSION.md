@@ -10,9 +10,11 @@
 - ZIP: não gerar; usuário determinou trabalho diretamente no GitHub.
 
 ## Progresso
-- Fase 0: 5 itens documentais concluídos; prova técnica de isolamento parcialmente implementada em Kotlin e pendente de integração/validação.
-- Próximo submódulo: Fase 1, criar a fundação Android e integrar o protótipo de perfis.
-- Percentual geral: 5% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 0: itens documentais concluídos; protótipo de isolamento implementado, validação prática pendente para etapa final.
+- Fase 1: projeto, Gradle/dependências e Activity/navegação implementados; tratamento global de erros parcialmente implementado.
+- Submódulo atual: Fase 1, finalizar tratamento global de erros e consolidar componentes de UI.
+- Próximo submódulo após isso: Fase 2, BoxProfile e estados.
+- Percentual geral: 8% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
@@ -20,7 +22,12 @@
 - Inventário da árvore remota: somente README.md antes dos registros desta execução.
 - Registro da auditoria inicial em `docs/REPOSITORY_AUDIT.md`.
 - Registro inicial em `CHANGELOG.md`.
-- Definido baseline Android em `docs/ANDROID_BASELINE.md`: minSdk 28, compileSdk 36, targetSdk 36.
+- Definido baseline Android em `docs/ANDROID_BASELINE.md`: minSdk 28, compileSdk 37, targetSdk 36.
+- Criado projeto Android e catálogo de versões.
+- Criada Activity Compose com NavHost.
+- Criados tema e painel de erro inicial.
+- Integrado WebViewProfileFactory ao módulo app.
+- Wrapper Gradle binário ainda não adicionado.
 - Definida arquitetura modular em `docs/ARCHITECTURE.md`.
 - Documentadas restrições WebView em `docs/WEBVIEW_LIMITATIONS.md`.
 - Criado protótipo Kotlin em `poc/src/main/java/com/kyra2214/multbox/poc/WebViewProfileFactory.kt`.
