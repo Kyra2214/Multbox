@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 fun BoxAccountDialog(
     boxId: String,
     boxName: String,
+    providerKey: String,
+    providerName: String,
     identityManager: IdentityManager,
     onDismiss: () -> Unit,
     onDisconnect: () -> Unit,
@@ -45,7 +47,7 @@ fun BoxAccountDialog(
     var loading by remember(boxId) { mutableStateOf(true) }
 
     LaunchedEffect(boxId) {
-        val existing = identityManager.getAssociation(boxId, VENICE_PROVIDER)
+        val existing = identityManager.getAssociation(boxId, providerKey)
         if (existing != null) {
             accountLabel = existing.displayLabel.orEmpty()
             authMethod = existing.authMethod
@@ -57,7 +59,7 @@ fun BoxAccountDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Conta da Venice · $boxName") },
+        title = { Text("Conta de $providerName · $boxName") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -95,13 +97,13 @@ fun BoxAccountDialog(
                         runCatching {
                             identityManager.associate(
                                 boxId = boxId,
-                                providerKey = VENICE_PROVIDER,
+                                providerKey = providerKey,
                                 displayLabel = accountLabel,
                                 authMethod = authMethod
                             )
                             identityManager.setSessionStatus(
                                 boxId,
-                                VENICE_PROVIDER,
+                                providerKey,
                                 if (markedConnected) AccountSessionStatus.CONNECTED
                                 else AccountSessionStatus.UNKNOWN
                             )
@@ -145,4 +147,3 @@ private fun AuthMethodOption(
     }
 }
 
-private const val VENICE_PROVIDER = "venice"
