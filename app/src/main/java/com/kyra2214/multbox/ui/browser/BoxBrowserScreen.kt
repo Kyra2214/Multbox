@@ -1,12 +1,22 @@
 package com.kyra2214.multbox.ui.browser
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
@@ -15,14 +25,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardOptions
@@ -32,6 +45,22 @@ import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
+
+private data class PendingMediaPrompt(
+    val request: PermissionRequest,
+    val origin: String,
+    val androidPermissions: List<String>
+)
+
+private data class PendingLocationPrompt(
+    val origin: String,
+    val callback: GeolocationPermissions.Callback
+)
+
+private data class PendingFileChooser(
+    val callback: ValueCallback<Array<Uri>>,
+    val intent: Intent
+)
 
 @Composable
 fun BoxBrowserScreen(
@@ -83,30 +112,76 @@ private fun BrowserWorkspace(
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
-    var address by remember(profile.id) {
-        mutableStateOf(profile.startUrl.orEmpty())
-    }
+    var address by remember(profile.id) { mutableStateOf(profile.startUrl.orEmpty()) }
+    var mediaPrompt by remember(profile.id) { mutableStateOf<PendingMediaPrompt?>(null) }
+    var locationPrompt by remember(profile.id) { mutableStateOf<PendingLocationPrompt?>(null) }
+    var filePrompt by remember(profile.id) { mutableStateOf<PendingFileChooser?>(null) }
 
     LaunchedEffect(browserState.currentUrl) {
-        if (browserState.currentUrl.isNotBlank()) {
-            address = browserState.currentUrl
+        if (browserState.currentUrl.isNotBlank()) address = browserState.currentUrl
+    }
+
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        mediaPrompt?.let { pending ->
+            val granted = pending.androidPermissions.all { results[it] == true }
+            if (granted) pending.request.grant(pending.request.resources)
+            else pending.request.deny()
+            mediaPrompt = null
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        locationPrompt?.let { pending ->
+            val granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+            pending.callback.invoke(pending.origin, granted, false)
+            locationPrompt = null
+        }
+    }
+
+    val fileChooserLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        filePrompt?.let { pending ->
+            val selected = WebChromeClient.FileChooserParams.parseResult(
+                result.resultCode,
+                result.data
+            )
+            pending.callback.onReceiveValue(selected)
+            filePrompt = null
+        }
+    }
+
+    val latestMediaPrompt by rememberUpdatedState(mediaPrompt)
+    val latestLocationPrompt by rememberUpdatedState(locationPrompt)
+    val latestFilePrompt by rememberUpdatedState(filePrompt)
+
+    DisposableEffect(profile.id) {
+        onDispose {
+            latestMediaPrompt?.request?.deny()
+            latestLocationPrompt?.callback?.invoke(
+                latestLocationPrompt.origin,
+                false,
+                false
+            )
+            latestFilePrompt?.callback?.onReceiveValue(null)
         }
     }
 
     fun navigate() {
         if (!controller.navigate(address)) {
-            onError(
-                "Endereço inválido",
-                "Informe um endereço HTTP ou HTTPS válido."
-            )
+            onError("Endereço inválido", "Informe um endereço HTTP ou HTTPS válido.")
         }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize()
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -126,9 +201,7 @@ private fun BrowserWorkspace(
                 ),
                 keyboardActions = KeyboardActions(onGo = { navigate() })
             )
-            Button(onClick = { navigate() }) {
-                Text("Ir")
-            }
+            Button(onClick = { navigate() }) { Text("Ir") }
         }
 
         Row(
@@ -138,19 +211,16 @@ private fun BrowserWorkspace(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(
-                onClick = controller::goBack,
-                enabled = browserState.canGoBack
-            ) { Text("Voltar") }
-            TextButton(
-                onClick = controller::goForward,
-                enabled = browserState.canGoForward
-            ) { Text("Avançar") }
+            TextButton(onClick = controller::goBack, enabled = browserState.canGoBack) {
+                Text("Voltar")
+            }
+            TextButton(onClick = controller::goForward, enabled = browserState.canGoForward) {
+                Text("Avançar")
+            }
             TextButton(onClick = controller::reload) { Text("Atualizar") }
-            TextButton(
-                onClick = controller::stop,
-                enabled = browserState.isLoading
-            ) { Text("Parar") }
+            TextButton(onClick = controller::stop, enabled = browserState.isLoading) {
+                Text("Parar")
+            }
         }
 
         if (browserState.isLoading) {
@@ -164,21 +234,116 @@ private fun BrowserWorkspace(
             )
         }
 
-        if (browserState.pageTitle.isNotBlank()) {
-            Text(
-                text = browserState.pageTitle,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1
-            )
-        }
-
         BoxWebViewHost(
             boxId = profile.id,
             initialUrl = profile.startUrl,
             controller = controller,
+            onMediaPermissionRequest = { request ->
+                val resources = request.resources.toSet()
+                val required = buildList {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in resources) {
+                        add(Manifest.permission.CAMERA)
+                    }
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in resources) {
+                        add(Manifest.permission.RECORD_AUDIO)
+                    }
+                }
+                if (required.isEmpty()) request.deny()
+                else mediaPrompt = PendingMediaPrompt(
+                    request = request,
+                    origin = request.origin.toString(),
+                    androidPermissions = required
+                )
+            },
+            onGeolocationRequest = { origin, callback ->
+                locationPrompt = PendingLocationPrompt(origin, callback)
+            },
+            onFileChooserRequest = { callback, params ->
+                runCatching { params.createIntent() }
+                    .onSuccess { intent -> filePrompt = PendingFileChooser(callback, intent) }
+                    .onFailure { error ->
+                        callback.onReceiveValue(null)
+                        onError("Seletor de arquivos indisponível", error.message ?: "Não foi possível abrir os arquivos.")
+                    }
+                true
+            },
             onError = onError,
             modifier = Modifier.weight(1f)
+        )
+    }
+
+    mediaPrompt?.let { pending ->
+        AlertDialog(
+            onDismissRequest = {
+                pending.request.deny()
+                mediaPrompt = null
+            },
+            title = { Text("Permissão do site") },
+            text = {
+                Text("${pending.origin} solicitou acesso à câmera e/ou ao microfone. Você permite?")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    mediaPermissionLauncher.launch(pending.androidPermissions.toTypedArray())
+                }) { Text("Permitir") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pending.request.deny()
+                    mediaPrompt = null
+                }) { Text("Negar") }
+            }
+        )
+    }
+
+    locationPrompt?.let { pending ->
+        AlertDialog(
+            onDismissRequest = {
+                pending.callback.invoke(pending.origin, false, false)
+                locationPrompt = null
+            },
+            title = { Text("Compartilhar localização?") },
+            text = {
+                Text("${pending.origin} solicitou acesso à localização deste dispositivo.")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                            Manifest.permission.ACCESS_FINE_LOCATION
+                        )
+                    )
+                }) { Text("Permitir") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pending.callback.invoke(pending.origin, false, false)
+                    locationPrompt = null
+                }) { Text("Negar") }
+            }
+        )
+    }
+
+    filePrompt?.let { pending ->
+        AlertDialog(
+            onDismissRequest = {
+                pending.callback.onReceiveValue(null)
+                filePrompt = null
+            },
+            title = { Text("Selecionar arquivo") },
+            text = { Text("O site solicitou que você escolha um arquivo no dispositivo.") },
+            confirmButton = {
+                Button(onClick = { fileChooserLauncher.launch(pending.intent) }) {
+                    Text("Abrir seletor")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    pending.callback.onReceiveValue(null)
+                    filePrompt = null
+                }) { Text("Cancelar") }
+            }
         )
     }
 }
