@@ -51,7 +51,7 @@ class WebViewProfileFactory(
     private fun profileNameFor(boxId: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(boxId.toByteArray(Charsets.UTF_8))
-        val stableId = digest.joinToString("") { byte -> "%02x".format(byte) }
+        val stableId = digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
         return "multbox_${stableId.take(32)}"
     }
 }
