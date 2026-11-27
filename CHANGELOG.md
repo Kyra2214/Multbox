@@ -55,3 +55,10 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criada tela Compose `BoxDashboardScreen` para observar e apresentar Boxes persistidas pelo Room.
 - Conectado o shell principal ao `RoomBoxRepository` e ao estado global de erros.
 - A tela exibe estado vazio e cartões com nome, estado e site inicial; ações CRUD permanecem no próximo submódulo.
+
+### 2026-11-27 (Box CRUD)
+- Implementados casos de uso de criação, renomeação e seleção de Boxes.
+- Implementada exclusão com confirmação explícita, limpeza do perfil AndroidX quando disponível e preservação dos metadados quando a limpeza falha.
+- Adicionado `BoxWebProfileIdentity` para compartilhar o identificador estável entre criação e exclusão de perfil.
+- A seleção atual permanece em memória; persistência será tratada no ciclo de sessão.
+- Nenhuma validação, build ou teste foi executado.
