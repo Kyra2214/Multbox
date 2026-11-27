@@ -16,7 +16,7 @@ The Box's AndroidX WebKit profile owns the cookies and web storage used by Venic
 
 ## Google sign-in
 
-The adapter advertises Google sign-in as a provider capability, but Google may restrict authentication inside embedded WebViews. The app warns when a known Google sign-in URL is reached and offers an explicit external-browser handoff. External browser cookies may not transfer back to the Box profile.
+The adapter advertises Google sign-in as a provider capability, but Google may restrict authentication inside embedded WebViews. The app recognizes common Google SignIn, OAuth, GSI, ServiceLogin and AccountChooser routes on accounts.google.com and warns when one is reached and offers an explicit external-browser handoff. External browser cookies may not transfer back to the Box profile.
 
 ## Scope
 
