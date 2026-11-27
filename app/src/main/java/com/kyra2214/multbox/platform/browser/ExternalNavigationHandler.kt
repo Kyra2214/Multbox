@@ -54,7 +54,7 @@ class ExternalNavigationHandler(
         val fallbackUrl = parsed.getStringExtra("browser_fallback_url")
         val target = parsed.data
         val scheme = target?.scheme?.lowercase()
-        if (target != null && scheme in ALLOWED_INTENT_SCHEMES) {
+        if (target != null && scheme != null && scheme in ALLOWED_INTENT_SCHEMES) {
             val safeIntent = Intent(Intent.ACTION_VIEW, target)
                 .addCategory(Intent.CATEGORY_BROWSABLE)
             return launch(safeIntent)
@@ -62,7 +62,7 @@ class ExternalNavigationHandler(
 
         val fallback = fallbackUrl?.let(Uri::parse)
         if (fallback != null &&
-            fallback.scheme?.lowercase() in setOf("http", "https") &&
+            fallback.scheme?.lowercase()?.let { it == "http" || it == "https" } == true &&
             !fallback.host.isNullOrBlank()
         ) {
             return launch(
