@@ -13,14 +13,30 @@ class SessionManager(
     private val pendingSaves = ConcurrentHashMap<String, Job>()
 
     fun scheduleSnapshotSave(snapshot: BoxSessionSnapshot) {
+        pendingSaves.remove(snapshot.boxId)?.cancel()
         val job = scope.launch {
             delay(SAVE_DEBOUNCE_MILLIS)
             repository.saveSnapshot(snapshot)
         }
-        pendingSaves.put(snapshot.boxId, job)?.cancel()
+        pendingSaves[snapshot.boxId] = job
         job.invokeOnCompletion {
             pendingSaves.remove(snapshot.boxId, job)
         }
+    }
+
+    fun saveSnapshotImmediately(snapshot: BoxSessionSnapshot) {
+        pendingSaves.remove(snapshot.boxId)?.cancel()
+        val job = scope.launch {
+            repository.saveSnapshot(snapshot)
+        }
+        pendingSaves[snapshot.boxId] = job
+        job.invokeOnCompletion {
+            pendingSaves.remove(snapshot.boxId, job)
+        }
+    }
+
+    suspend fun awaitPendingSave(boxId: String) {
+        pendingSaves[boxId]?.join()
     }
 
     suspend fun flushSnapshot(snapshot: BoxSessionSnapshot) {
