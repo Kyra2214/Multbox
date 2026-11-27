@@ -20,7 +20,11 @@ class WebViewProfileDataCleaner : BoxProfileDataCleaner {
                 ProfileCleanupResult.RemovedOrAbsent
             } else {
                 store.deleteProfile(profileName)
-                ProfileCleanupResult.RemovedOrAbsent
+                if (profileName in store.getAllProfileNames()) {
+                    ProfileCleanupResult.Failed("The WebView profile still exists after the delete request.")
+                } else {
+                    ProfileCleanupResult.RemovedOrAbsent
+                }
             }
         } catch (error: IllegalStateException) {
             ProfileCleanupResult.Failed(
@@ -28,6 +32,10 @@ class WebViewProfileDataCleaner : BoxProfileDataCleaner {
             )
         } catch (error: UnsupportedOperationException) {
             ProfileCleanupResult.Unsupported
+        } catch (error: Exception) {
+            ProfileCleanupResult.Failed(
+                error.message ?: "The WebView profile could not be deleted."
+            )
         }
     }
 }
