@@ -131,6 +131,7 @@ private fun MultboxNavigation() {
                     repository = repository,
                     sessionManager = sessionManager,
                     lifecycleManager = lifecycleManager,
+                    providerRegistry = providerRegistry,
                     onError = errorController::report
                 )
             }
