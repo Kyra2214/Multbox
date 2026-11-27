@@ -1,90 +1,300 @@
 package com.kyra2214.multbox.ui.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.core.box.usecase.CreateBoxUseCase
+import com.kyra2214.multbox.core.box.usecase.DeleteBoxResult
+import com.kyra2214.multbox.core.box.usecase.DeleteBoxUseCase
+import com.kyra2214.multbox.core.box.usecase.RenameBoxUseCase
+import com.kyra2214.multbox.core.box.usecase.SelectBoxUseCase
+import com.kyra2214.multbox.core.box.usecase.SelectedBoxStore
+import kotlinx.coroutines.launch
 
 @Composable
 fun BoxDashboardScreen(
     repository: BoxRepository,
+    profileDataCleaner: BoxProfileDataCleaner,
+    selectedBoxStore: SelectedBoxStore,
+    onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val profilesFlow = remember(repository) { repository.observeAll() }
     val profiles by profilesFlow.collectAsState(initial = emptyList())
+    val selectedBoxId by selectedBoxStore.selectedBoxId.collectAsState()
+    val scope = rememberCoroutineScope()
 
-    if (profiles.isEmpty()) {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Suas Boxes",
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Text(
-                text = "Nenhuma Box cadastrada ainda. Quando você criar uma sessão, ela aparecerá aqui.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    } else {
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(profiles, key = BoxProfile::id) { profile ->
-                BoxProfileCard(profile)
+    val createBox = remember(repository) { CreateBoxUseCase(repository) }
+    val renameBox = remember(repository) { RenameBoxUseCase(repository) }
+    val selectBox = remember(repository, selectedBoxStore) {
+        SelectBoxUseCase(repository, selectedBoxStore)
+    }
+    val deleteBox = remember(repository, profileDataCleaner) {
+        DeleteBoxUseCase(repository, profileDataCleaner)
+    }
+
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var createName by remember { mutableStateOf("") }
+    var renameTarget by remember { mutableStateOf<BoxProfile?>(null) }
+    var renameValue by remember { mutableStateOf("") }
+    var deleteTarget by remember { mutableStateOf<BoxProfile?>(null) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        if (profiles.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Suas Boxes", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Nenhuma Box cadastrada ainda. Crie uma sessão para começar.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(profiles, key = BoxProfile::id) { profile ->
+                    BoxProfileCard(
+                        profile = profile,
+                        selected = profile.id == selectedBoxId,
+                        onSelect = {
+                            scope.launch {
+                                if (!selectBox(profile.id)) {
+                                    onError("Box indisponível", "A Box selecionada não foi encontrada.")
+                                }
+                            }
+                        },
+                        onRename = {
+                            renameTarget = profile
+                            renameValue = profile.displayName
+                        },
+                        onDelete = { deleteTarget = profile }
+                    )
+                }
             }
         }
+
+        FloatingActionButton(
+            onClick = {
+                createName = ""
+                showCreateDialog = true
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(24.dp)
+        ) {
+            Text("+")
+        }
+    }
+
+    if (showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            title = { Text("Criar Box") },
+            text = {
+                OutlinedTextField(
+                    value = createName,
+                    onValueChange = { createName = it },
+                    label = { Text("Nome da Box") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = createName.isNotBlank(),
+                    onClick = {
+                        scope.launch {
+                            runCatching { createBox(createName) }
+                                .onSuccess { created ->
+                                    selectedBoxStore.setSelected(created.id)
+                                    showCreateDialog = false
+                                }
+                                .onFailure { error ->
+                                    onError("Não foi possível criar a Box", error.message ?: "Erro desconhecido.")
+                                }
+                        }
+                    }
+                ) {
+                    Text("Criar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    renameTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text("Renomear Box") },
+            text = {
+                OutlinedTextField(
+                    value = renameValue,
+                    onValueChange = { renameValue = it },
+                    label = { Text("Novo nome") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = renameValue.isNotBlank(),
+                    onClick = {
+                        scope.launch {
+                            runCatching { renameBox(target.id, renameValue) }
+                                .onSuccess { renamed ->
+                                    if (renamed == null) {
+                                        onError("Box não encontrada", "A Box não existe mais.")
+                                    }
+                                    renameTarget = null
+                                }
+                                .onFailure { error ->
+                                    onError("Não foi possível renomear", error.message ?: "Erro desconhecido.")
+                                }
+                        }
+                    }
+                ) {
+                    Text("Salvar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameTarget = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Excluir ${target.displayName}?") },
+            text = {
+                Text("A exclusão remove os dados locais do perfil desta Box. Essa ação não pode ser desfeita.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            when (val result = deleteBox(target.id, confirmed = true)) {
+                                DeleteBoxResult.Deleted -> {
+                                    selectedBoxStore.clearIfSelected(target.id)
+                                    deleteTarget = null
+                                }
+                                DeleteBoxResult.Cancelled -> deleteTarget = null
+                                DeleteBoxResult.NotFound -> {
+                                    onError("Box não encontrada", "A Box já foi removida.")
+                                    deleteTarget = null
+                                }
+                                is DeleteBoxResult.Failed -> {
+                                    onError("Não foi possível excluir a Box", result.reason)
+                                    deleteTarget = null
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text("Excluir")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text("Manter Box")
+                }
+            }
+        )
     }
 }
 
 @Composable
-private fun BoxProfileCard(profile: BoxProfile) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun BoxProfileCard(
+    profile: BoxProfile,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        )
+    ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                Text(profile.displayName, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = profile.displayName,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = profile.lifecycleState.name.lowercase()
+                    if (selected) "Selecionada" else profile.lifecycleState.name.lowercase()
                         .replaceFirstChar(Char::uppercase),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
             Text(
-                text = profile.startUrl ?: "Nenhum site inicial definido",
+                profile.startUrl ?: "Nenhum site inicial definido",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onSelect, enabled = !selected) {
+                    Text("Selecionar")
+                }
+                OutlinedButton(onClick = onRename) {
+                    Text("Renomear")
+                }
+                TextButton(onClick = onDelete) {
+                    Text("Excluir")
+                }
+            }
         }
     }
 }
