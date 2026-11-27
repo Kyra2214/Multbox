@@ -18,6 +18,8 @@ class ProviderRegistry(
     fun get(providerKey: String): ProviderDefinition? =
         adaptersByKey[providerKey]?.definition
 
+    fun adapter(providerKey: String): WebProviderAdapter? = adaptersByKey[providerKey]
+
     fun resolveByUrl(url: String): ProviderDefinition? {
         val host = runCatching { URI(url).host }.getOrNull() ?: return null
         return adaptersByKey.values.firstOrNull { it.matchesHost(host) }?.definition
