@@ -150,6 +150,30 @@ private fun MultboxNavigation() {
         ActivityResultContracts.OpenDocument()
     ) { uri -> pendingRestoreUri = uri }
 
+    fun recheckDatabase() {
+        compositionScope.launch {
+            val health = try {
+                DatabaseHealthMonitor(DatabaseProvider.get(context)).inspect()
+            } catch (error: Exception) {
+                DatabaseHealthResult.Unavailable(
+                    error.message ?: "Não foi possível reabrir o banco."
+                )
+            }
+            databaseHealth = health
+            if (health == DatabaseHealthResult.Healthy) {
+                Toast.makeText(context, "Banco íntegro. Reabrindo o Multbox.", Toast.LENGTH_SHORT).show()
+                (context as? Activity)?.recreate()
+            } else {
+                val detail = when (health) {
+                    is DatabaseHealthResult.Corrupted -> health.detail
+                    is DatabaseHealthResult.Unavailable -> health.reason
+                    DatabaseHealthResult.Healthy -> ""
+                }
+                errorController.report("Banco ainda indisponível", detail)
+            }
+        }
+    }
+
     LaunchedEffect(databaseHealthMonitor) {
         val health = databaseHealthMonitor.inspect()
         databaseHealth = health
@@ -248,6 +272,7 @@ private fun MultboxNavigation() {
                 Button(onClick = {
                     recoveryImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
                 }) { Text("Restaurar backup .zip") }
+                Button(onClick = ::recheckDatabase) { Text("Verificar novamente") }
             }
 
             is DatabaseHealthResult.Unavailable -> Column(
