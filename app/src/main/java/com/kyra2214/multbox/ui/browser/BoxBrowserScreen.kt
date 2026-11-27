@@ -762,6 +762,8 @@ private fun BrowserWorkspace(
                                             "Contexto salvo · versão ${saved.version}.",
                                             Toast.LENGTH_SHORT
                                         ).show()
+                                        pendingRawCapture = null
+                                        pendingContextMetadata = null
                                     }.onFailure { error ->
                                         onError(
                                             "Não foi possível salvar o contexto",
