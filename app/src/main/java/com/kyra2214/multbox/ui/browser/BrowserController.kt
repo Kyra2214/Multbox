@@ -19,6 +19,8 @@ data class BrowserUiState(
     val progress: Int = 0,
     val canGoBack: Boolean = false,
     val canGoForward: Boolean = false,
+    val scrollX: Int = 0,
+    val scrollY: Int = 0,
     val lastError: BrowserLoadError? = null
 )
 
@@ -93,6 +95,10 @@ class BrowserController {
 
     fun onTitleReceived(title: String?) {
         _state.value = _state.value.copy(pageTitle = title.orEmpty())
+    }
+
+    fun onScrollChanged(x: Int, y: Int) {
+        _state.value = _state.value.copy(scrollX = x, scrollY = y)
     }
 
     fun onLoadFailed(
