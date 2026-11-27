@@ -79,6 +79,8 @@ import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.RawPageCaptureParser
 import com.kyra2214.multbox.platform.browser.RawPageCaptureScript
 import com.kyra2214.multbox.platform.files.ContextFileShareManager
+import com.kyra2214.multbox.platform.files.WebDownloadClient
+import com.kyra2214.multbox.platform.files.WebDownloadRequest
 import com.kyra2214.multbox.providers.venice.VeniceConversationExtractor
 import com.kyra2214.multbox.providers.venice.VeniceConversationExtractionParser
 import com.kyra2214.multbox.providers.venice.VeniceDomProbeParser
@@ -301,6 +303,7 @@ private fun BrowserWorkspace(
     var pendingContextMetadata by remember(profile.id) { mutableStateOf<ContextMetadata?>(null) }
     var pendingContextDocument by remember(profile.id) { mutableStateOf<ContextDocument?>(null) }
     var pendingExportMarkdown by remember(profile.id) { mutableStateOf<String?>(null) }
+    var pendingWebDownload by remember(profile.id) { mutableStateOf<WebDownloadRequest?>(null) }
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
     var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
     var showContextHistory by remember(profile.id) { mutableStateOf(false) }
@@ -356,6 +359,25 @@ private fun BrowserWorkspace(
                 Toast.makeText(context, "Arquivo Markdown salvo.", Toast.LENGTH_SHORT).show()
             }.onFailure { error ->
                 onError("Falha ao exportar Markdown", error.message ?: "Erro ao gravar o arquivo.")
+            }
+        }
+    }
+
+    val webDownloadLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val request = pendingWebDownload
+        pendingWebDownload = null
+        if (uri != null && request != null) {
+            scope.launch {
+                try {
+                    WebDownloadClient(context.contentResolver).download(request, uri)
+                    Toast.makeText(context, "Download concluído.", Toast.LENGTH_SHORT).show()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    onError("Falha no download", error.message ?: "Não foi possível salvar o arquivo.")
+                }
             }
         }
     }
@@ -686,10 +708,43 @@ private fun BrowserWorkspace(
                     }
                 true
             },
+            onDownloadRequest = { request -> pendingWebDownload = request },
             onExternalNavigation = ::openExternal,
             onGoogleAuthDetected = { googleAuthUrl = it },
             onError = onError,
             modifier = Modifier.weight(1f)
+        )
+    }
+
+    pendingWebDownload?.let { pending ->
+        val fileName = WebDownloadClient.suggestedFileName(pending)
+        val sizeDescription = if (pending.contentLength > 0L) {
+            "Tamanho informado: ${pending.contentLength / 1024L} KB"
+        } else {
+            "O tamanho do arquivo não foi informado pelo site."
+        }
+        AlertDialog(
+            onDismissRequest = { pendingWebDownload = null },
+            title = { Text("Salvar arquivo?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(fileName, style = MaterialTheme.typography.titleMedium)
+                    Text(sizeDescription, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "O arquivo será baixado somente após sua confirmação. Cookies serão obtidos do perfil desta Box para cada endereço HTTPS de redirecionamento.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingWebDownload = pending
+                    webDownloadLauncher.launch(fileName)
+                }) { Text("Escolher destino") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingWebDownload = null }) { Text("Cancelar") }
+            }
         )
     }
 
