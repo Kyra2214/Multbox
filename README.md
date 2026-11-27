@@ -187,6 +187,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [x] Integrar Android WebView.
 - [x] Implementar barra de endereço e controles.
 - [x] Implementar navegação e estados de carregamento.
+- [x] Implementar downloads HTTPS iniciados pelo usuário, com confirmação, destino escolhido e cookies do perfil da Box.
 - [x] Tratar erros HTTP e SSL sem ignorar certificados inválidos.
 - [x] Implementar permissões web com consentimento.
 - [x] Implementar abertura externa para sites incompatíveis.
@@ -337,6 +338,7 @@ docs/
   PROVIDER_VENICE.md
   CONTEXT_FORMAT.md
   TEST_PLAN.md
+  DOWNLOADS.md
   PROJECT_MEMORY.md
 ```
 
@@ -359,7 +361,7 @@ docs/
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
 **Progresso estimado:** 37% (estimativa de implementação; não representa aprovação de testes).
 
-**Implementado:** Fases 1–6 possuem fundação, BoxManager, BrowserEngine, perfis AndroidX Multi-Profile, persistência, lifecycle e associação de contas. O dashboard agora detecta ausência de MULTI_PROFILE, mostra o provedor/versão e bloqueia Abrir para não compartilhar o perfil Default. O dashboard e a entrada direta da Box bloqueiam a navegação sem MULTI_PROFILE, sem fallback ao perfil Default. A limpeza de perfil respeita a exclusão assíncrona da API, só confirma sucesso quando `deleteProfile()` retorna `true` e recusa ações destrutivas em Boxes ainda ativas. A comprovação prática do isolamento e os fluxos Google permanecem na validação final.
+**Implementado:** Fases 1–6 possuem fundação, BoxManager, BrowserEngine, downloads HTTPS confirmados pelo usuário com destino SAF e cookies do perfil, perfis AndroidX Multi-Profile, persistência, lifecycle e associação de contas. O dashboard agora detecta ausência de MULTI_PROFILE, mostra o provedor/versão e bloqueia Abrir para não compartilhar o perfil Default. O dashboard e a entrada direta da Box bloqueiam a navegação sem MULTI_PROFILE, sem fallback ao perfil Default. A limpeza de perfil respeita a exclusão assíncrona da API, só confirma sucesso quando `deleteProfile()` retorna `true` e recusa ações destrutivas em Boxes ainda ativas. A comprovação prática do isolamento e os fluxos Google permanecem na validação final.
 
 **Implementado:** Fases 7–8 possuem VeniceAdapter, probe DOM, extrator heurístico sob demanda, validador de completude, fallback de captura bruta e ContextEngine Markdown. O extrator preserva turnos repetidos e ainda precisa ser comparado com o DOM real da Venice.
 
