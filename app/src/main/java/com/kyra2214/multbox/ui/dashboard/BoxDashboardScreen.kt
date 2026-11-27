@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.core.session.SessionRepository
 import com.kyra2214.multbox.core.box.usecase.CreateBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.CloneBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxResult
@@ -49,6 +50,7 @@ fun BoxDashboardScreen(
     repository: BoxRepository,
     profileDataCleaner: BoxProfileDataCleaner,
     selectedBoxStore: SelectedBoxStore,
+    sessionRepository: SessionRepository,
     onError: (String, String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -62,13 +64,13 @@ fun BoxDashboardScreen(
     val renameBox = remember(repository) { RenameBoxUseCase(repository) }
     val cloneBox = remember(repository) { CloneBoxUseCase(repository) }
     val resetBoxStorage = remember(repository, profileDataCleaner) {
-        ResetBoxStorageUseCase(repository, profileDataCleaner)
+        ResetBoxStorageUseCase(repository, profileDataCleaner, sessionRepository)
     }
     val selectBox = remember(repository, selectedBoxStore) {
         SelectBoxUseCase(selectedBoxStore)
     }
     val deleteBox = remember(repository, profileDataCleaner) {
-        DeleteBoxUseCase(repository, profileDataCleaner)
+        DeleteBoxUseCase(repository, profileDataCleaner, sessionRepository)
     }
 
     var showCreateDialog by remember { mutableStateOf(false) }
