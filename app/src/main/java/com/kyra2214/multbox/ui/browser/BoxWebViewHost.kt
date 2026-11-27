@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
+import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.core.session.SessionManager
 
@@ -47,6 +48,7 @@ fun BoxWebViewHost(
     onGeolocationRequest: (String, GeolocationPermissions.Callback) -> Unit,
     onFileChooserRequest: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
     onExternalNavigation: (String) -> Unit,
+    onGoogleAuthDetected: (String) -> Unit,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -56,6 +58,7 @@ fun BoxWebViewHost(
     val latestOnGeolocationRequest by rememberUpdatedState(onGeolocationRequest)
     val latestOnFileChooserRequest by rememberUpdatedState(onFileChooserRequest)
     val latestOnExternalNavigation by rememberUpdatedState(onExternalNavigation)
+    val latestOnGoogleAuthDetected by rememberUpdatedState(onGoogleAuthDetected)
     var webView by remember(boxId, profileGeneration) { mutableStateOf<WebView?>(null) }
     var creationError by remember(boxId, profileGeneration) { mutableStateOf<String?>(null) }
 
@@ -87,7 +90,12 @@ fun BoxWebViewHost(
                         val navigation = request ?: return false
                         val uri = navigation.url
                         val scheme = uri.scheme?.lowercase()
-                        if (scheme == "http" || scheme == "https") return false
+                        if (scheme == "http" || scheme == "https") {
+                            if (navigation.isForMainFrame && GoogleSignInCompatibility.isGoogleEmbeddedSignIn(uri)) {
+                                latestOnGoogleAuthDetected(uri.toString())
+                            }
+                            return false
+                        }
                         if (!navigation.isForMainFrame) return true
                         if (navigation.hasGesture) {
                             latestOnExternalNavigation(uri.toString())
