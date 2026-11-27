@@ -234,10 +234,6 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [x] Oferecer importação manual de texto/Markdown como alternativa.
 - [ ] Inspecionar DOM real e confirmar/ajustar seletores estáveis (pendência de execução no app).
 - [ ] Validar navegação, login e persistência (validação final).
-- [ ] Mapear a estrutura das mensagens.
-- [ ] Implementar extrator sob demanda.
-- [ ] Detectar extração incompleta.
-- [ ] Implementar fallback manual.
 **Entrega:** Venice utilizável como primeiro provedor web.
 
 ### Fase 8 — ContextEngine
@@ -252,13 +248,16 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [ ] Validar seletores/heurísticas no DOM real da Venice; não declarar a extração como aprovada antes dessa etapa.
 **Entrega:** contexto Markdown detalhado e confiável.
 
-### Fase 9 — Importação e exportação
+### Fase 9 — Importação, exportação e memória de projeto
 - [x] Copiar Markdown.
 - [x] Exportar e compartilhar arquivo .md.
 - [x] Importar arquivo ou texto.
 - [x] Pré-visualizar antes de confirmar.
 - [x] Associar contexto a projeto e Box.
 - [x] Manter versões anteriores.
+- [x] Persistir ProjectProfile, regras, decisões, progresso e pendências.
+- [x] Indexar referências Markdown por projeto.
+- [x] Restaurar memória do projeto a partir de Markdown importado.
 **Entrega:** transferência de contexto entre IAs.
 
 ### Fase 10 — Segurança e robustez
@@ -357,11 +356,11 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 33% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 35% (consultar `RESUME_SESSION.md`).
 
 **Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
-**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Concluído na Fase 3:** estados de carregamento, progresso, falhas HTTP e SSL com cancelamento seguro de certificados inválidos. **Concluído na Fase 3:** permissões de câmera, microfone, localização e seletor de arquivos com confirmação contextual e permissões Android em tempo de execução. **Concluído na Fase 3:** abertura externa por ação explícita e encaminhamento de esquemas permitidos com gesto do usuário. **Concluído na Fase 3:** política de compatibilidade por perfil, armazenamento DOM, cookies próprios do perfil e bloqueio padrão de cookies de terceiros. **Implementado na Fase 4:** perfil AndroidX Multi-Profile por Box, geração persistida, APIs de armazenamento por perfil e limpeza seletiva com confirmação. Permanecem pendentes as comprovações finais e o fallback de processos caso algum provedor alvo não ofereça MULTI_PROFILE. **Concluído na Fase 5:** persistência Room de URL, título, rolagem e Box selecionada, com restauração ao reabrir. **Concluído na Fase 5:** suspensão e retomada no ciclo de vida do aplicativo, com destruição/recriação da WebView e preservação do perfil. **Concluído na Fase 5:** persistência, restauração, suspensão/retomada, recuperação após encerramento e limite dinâmico de Boxes conforme memória disponível. **Concluído na Fase 6:** associação por Box, login manual, estado informado pelo usuário, orientação de compatibilidade Google, abertura externa e desconexão com limpeza do perfil. Testes Google e isolamento entre contas ficam na validação final. **Implementado na Fase 7 (fundação):** ProviderRegistry, VeniceAdapter, GenericWebAdapter, seleção do provedor e probe DOM sem conteúdo privado. A inspeção real dos seletores depende de executar o app e permanece registrada para a validação final. **Implementado na Fase 8:** ContextEngine, modelo normalizado, metadados editáveis, extração estruturada heurística, captura Markdown com fallback e prévia com avisos. A validação das heurísticas depende de inspeção real do DOM Venice. **Concluída a Fase 9:** copiar, exportar, compartilhar, importar, pré-visualizar, associar a projeto/Box e manter versões locais. **Fase 10:** políticas de WebView, TLS, navegação, limpeza e inventário de dados implementados; detecção de corrupção também implementada. Recuperação/restauração de banco corrompido permanece pendente e não é feita de forma destrutiva. **Próxima fase:** validação integrada, acumulada para a etapa final conforme o Prompt Mestre. A prova prática de isolamento permanece pendente de validação final.
+**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Concluído na Fase 3:** estados de carregamento, progresso, falhas HTTP e SSL com cancelamento seguro de certificados inválidos. **Concluído na Fase 3:** permissões de câmera, microfone, localização e seletor de arquivos com confirmação contextual e permissões Android em tempo de execução. **Concluído na Fase 3:** abertura externa por ação explícita e encaminhamento de esquemas permitidos com gesto do usuário. **Concluído na Fase 3:** política de compatibilidade por perfil, armazenamento DOM, cookies próprios do perfil e bloqueio padrão de cookies de terceiros. **Implementado na Fase 4:** perfil AndroidX Multi-Profile por Box, geração persistida, APIs de armazenamento por perfil e limpeza seletiva com confirmação. Permanecem pendentes as comprovações finais e o fallback de processos caso algum provedor alvo não ofereça MULTI_PROFILE. **Concluído na Fase 5:** persistência Room de URL, título, rolagem e Box selecionada, com restauração ao reabrir. **Concluído na Fase 5:** suspensão e retomada no ciclo de vida do aplicativo, com destruição/recriação da WebView e preservação do perfil. **Concluído na Fase 5:** persistência, restauração, suspensão/retomada, recuperação após encerramento e limite dinâmico de Boxes conforme memória disponível. **Concluído na Fase 6:** associação por Box, login manual, estado informado pelo usuário, orientação de compatibilidade Google, abertura externa e desconexão com limpeza do perfil. Testes Google e isolamento entre contas ficam na validação final. **Implementado na Fase 7 (fundação):** ProviderRegistry, VeniceAdapter, GenericWebAdapter, seleção do provedor e probe DOM sem conteúdo privado. A inspeção real dos seletores depende de executar o app e permanece registrada para a validação final. **Implementado na Fase 8:** ContextEngine, modelo normalizado, metadados editáveis, extração estruturada heurística, captura Markdown com fallback e prévia com avisos. A validação das heurísticas depende de inspeção real do DOM Venice. **Concluída a Fase 9:** copiar, exportar, compartilhar, importar, pré-visualizar, associar a projeto/Box, manter versões e persistir ProjectMemory/References. **Fase 10:** políticas de WebView, TLS, navegação, limpeza, inventário, detecção, exportação diagnóstica e restauração explícita de backup com rollback implementados. **Próxima fase:** validação integrada, acumulada para a etapa final conforme o Prompt Mestre. A prova prática de isolamento permanece pendente de validação final.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
