@@ -16,7 +16,7 @@ class WebViewProfileDataCleaner : BoxProfileDataCleaner {
         return try {
             val store = ProfileStore.getInstance()
             val profileName = BoxWebProfileIdentity.profileName(boxId)
-            if (profileName !in store.allProfileNames) {
+            if (profileName !in store.getAllProfileNames()) {
                 ProfileCleanupResult.RemovedOrAbsent
             } else {
                 store.deleteProfile(profileName)
