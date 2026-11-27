@@ -37,3 +37,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Integrada a fábrica de WebView com perfis AndroidX Multi-Profile ao módulo Android.
 - Criados tema Compose e painel reutilizável de erro; tratamento global permanece em andamento.
 - Documentado o toolchain em `docs/BUILD_SETUP.md`. Wrapper binário ainda pendente; nenhum build ou teste executado.
+
+### 2026-11-27 (BoxManager)
+- Finalizado o shell Compose com controlador central de erros e Snackbar global.
+- Concluída a Fase 1 da fundação Android.
+- Criados `BoxLifecycleState` e `BoxProfile` com ID imutável, metadados, transições de estado e operações de renomeação/uso/erro.
+- A Fase 2 segue com RoomDatabase e BoxRepository como próximo submódulo.
