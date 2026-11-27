@@ -65,7 +65,7 @@ fun BoxDashboardScreen(
         ResetBoxStorageUseCase(repository, profileDataCleaner)
     }
     val selectBox = remember(repository, selectedBoxStore) {
-        SelectBoxUseCase(repository, selectedBoxStore)
+        SelectBoxUseCase(selectedBoxStore)
     }
     val deleteBox = remember(repository, profileDataCleaner) {
         DeleteBoxUseCase(repository, profileDataCleaner)
@@ -124,7 +124,7 @@ fun BoxDashboardScreen(
                             scope.launch {
                                 runCatching { cloneBox(profile.id) }
                                     .onSuccess { clone ->
-                                        if (clone != null) selectedBoxStore.setSelected(clone.id)
+                                        if (clone != null) selectedBoxStore.select(clone.id)
                                         else onError("Box não encontrada", "Não foi possível clonar a Box de origem.")
                                     }
                                     .onFailure { error ->
@@ -171,7 +171,7 @@ fun BoxDashboardScreen(
                         scope.launch {
                             runCatching { createBox(createName) }
                                 .onSuccess { created ->
-                                    selectedBoxStore.setSelected(created.id)
+                                    selectedBoxStore.select(created.id)
                                     showCreateDialog = false
                                 }
                                 .onFailure { error ->
