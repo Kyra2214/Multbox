@@ -6,14 +6,16 @@ import com.kyra2214.multbox.data.database.dao.BoxDao
 import com.kyra2214.multbox.data.database.entity.BoxEntity
 import com.kyra2214.multbox.data.database.entity.BoxSessionEntity
 import com.kyra2214.multbox.data.database.entity.AppStateEntity
+import com.kyra2214.multbox.data.database.entity.BoxAccountEntity
 
 @Database(
-    entities = [BoxEntity::class, BoxSessionEntity::class, AppStateEntity::class],
-    version = 3,
+    entities = [BoxEntity::class, BoxSessionEntity::class, AppStateEntity::class, BoxAccountEntity::class],
+    version = 4,
     exportSchema = true
 )
 abstract class MultboxDatabase : RoomDatabase() {
     abstract fun boxDao(): BoxDao
     abstract fun sessionDao(): com.kyra2214.multbox.data.database.dao.SessionDao
     abstract fun appStateDao(): com.kyra2214.multbox.data.database.dao.AppStateDao
+    abstract fun accountAssociationDao(): com.kyra2214.multbox.data.database.dao.AccountAssociationDao
 }
