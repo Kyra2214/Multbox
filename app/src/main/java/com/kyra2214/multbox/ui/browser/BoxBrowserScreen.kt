@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +51,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
 import com.kyra2214.multbox.core.box.lifecycle.BoxResourcePolicy
 import com.kyra2214.multbox.core.box.model.BoxProfile
+import com.kyra2214.multbox.core.context.ContextEngine
+import com.kyra2214.multbox.core.context.ContextMetadata
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.provider.ProviderRegistry
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
@@ -54,6 +60,8 @@ import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
 import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
+import com.kyra2214.multbox.platform.browser.RawPageCaptureParser
+import com.kyra2214.multbox.platform.browser.RawPageCaptureScript
 import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
@@ -192,6 +200,10 @@ private fun BrowserWorkspace(
     var filePrompt by remember(profile.id) { mutableStateOf<PendingFileChooser?>(null) }
     var googleAuthUrl by remember(profile.id) { mutableStateOf<String?>(null) }
     var domProbeResult by remember(profile.id) { mutableStateOf<String?>(null) }
+    var contextPreview by remember(profile.id) { mutableStateOf<String?>(null) }
+    var contextWarnings by remember(profile.id) { mutableStateOf<List<String>>(emptyList()) }
+    var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
+    val contextEngine = remember { ContextEngine() }
 
     val domProbeScript = remember(profile.providerKey, providerRegistry) {
         providerRegistry.adapter(profile.providerKey)?.domProbeScript()
@@ -331,6 +343,36 @@ private fun BrowserWorkspace(
                 }) {
                     Text("Inspecionar DOM")
                 }
+            }
+            TextButton(
+                enabled = !isCapturingContext,
+                onClick = {
+                    isCapturingContext = true
+                    controller.evaluateJavascript(RawPageCaptureScript.source) { result ->
+                        runCatching {
+                            val capture = RawPageCaptureParser.parse(
+                                result.orEmpty(),
+                                profile.id,
+                                profile.providerKey
+                            )
+                            contextEngine.composeRawCapture(
+                                capture,
+                                ContextMetadata(projectName = profile.displayName)
+                            )
+                        }.onSuccess { document ->
+                            contextPreview = document.markdown
+                            contextWarnings = document.warnings
+                        }.onFailure { error ->
+                            onError(
+                                "Não foi possível gerar o contexto",
+                                error.message ?: "A página não pôde ser capturada."
+                            )
+                        }
+                        isCapturingContext = false
+                    }
+                }
+            ) {
+                Text(if (isCapturingContext) "Capturando…" else "Gerar Contexto .MD")
             }
             TextButton(
                 onClick = { openExternal(browserState.currentUrl) },
@@ -491,6 +533,36 @@ private fun BrowserWorkspace(
                 }) {
                     Text("Abrir externamente")
                 }
+            }
+        )
+    }
+
+    contextPreview?.let { markdown ->
+        AlertDialog(
+            onDismissRequest = { contextPreview = null },
+            title = { Text("Prévia do contexto Markdown") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 440.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    contextWarnings.forEach { warning ->
+                        Text(
+                            "Aviso: $warning",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    SelectionContainer {
+                        Text(markdown, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { contextPreview = null }) { Text("Fechar") }
             }
         )
     }
