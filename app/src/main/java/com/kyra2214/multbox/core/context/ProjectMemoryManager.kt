@@ -1,6 +1,7 @@
 package com.kyra2214.multbox.core.context
 
 import java.util.UUID
+import kotlinx.coroutines.flow.Flow
 
 class ProjectMemoryManager(
     private val repository: ProjectMemoryRepository
@@ -27,6 +28,11 @@ class ProjectMemoryManager(
         repository.saveMemory(memory)
         return memory
     }
+
+    fun observeReferences(projectName: String): Flow<List<ProjectReference>> =
+        repository.observeReferences(projectKey(projectName))
+
+    suspend fun deleteReference(id: String) = repository.deleteReference(id)
 
     suspend fun addReferences(projectName: String, markdown: String): Int {
         val key = projectKey(projectName)
