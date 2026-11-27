@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -22,8 +23,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kyra2214.multbox.core.error.AppErrorController
 import com.kyra2214.multbox.core.box.usecase.SelectedBoxStore
+import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.data.database.DatabaseProvider
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
+import com.kyra2214.multbox.data.repository.RoomSessionRepository
 import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
@@ -51,8 +54,22 @@ private fun MultboxNavigation() {
     val repository = remember(context) {
         RoomBoxRepository(DatabaseProvider.get(context).boxDao())
     }
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val sessionRepository = remember(database) {
+        RoomSessionRepository(database.sessionDao(), database.appStateDao())
+    }
+    val compositionScope = rememberCoroutineScope()
+    val sessionManager = remember(sessionRepository, compositionScope) {
+        SessionManager(sessionRepository, compositionScope)
+    }
     val profileDataCleaner = remember { WebViewProfileDataCleaner() }
-    val selectedBoxStore = remember { SelectedBoxStore() }
+    val selectedBoxStore = remember(repository, sessionRepository) {
+        SelectedBoxStore(repository, sessionRepository)
+    }
+
+    LaunchedEffect(selectedBoxStore) {
+        selectedBoxStore.restore()
+    }
 
     LaunchedEffect(currentError?.id) {
         currentError?.let { error ->
@@ -91,6 +108,7 @@ private fun MultboxNavigation() {
                 BoxBrowserScreen(
                     boxId = boxId,
                     repository = repository,
+                    sessionManager = sessionManager,
                     onError = errorController::report
                 )
             }
