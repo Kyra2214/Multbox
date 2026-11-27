@@ -51,15 +51,16 @@ object DatabaseRestoreManager {
                 "Não foi possível acessar a pasta do banco."
             }
 
-            backupDirectory = File(
+            val backup = File(
                 appContext.filesDir,
                 "multbox_recovery_backups/${System.currentTimeMillis()}_${UUID.randomUUID()}"
             )
-            check(backupDirectory.mkdirs()) { "Não foi possível preservar o banco atual." }
+            backupDirectory = backup
+            check(backup.mkdirs()) { "Não foi possível preservar o banco atual." }
 
             allowedEntries.filter { it != "recovery-info.txt" }.forEach { name ->
                 val current = File(databaseDirectory, name)
-                if (current.isFile) current.copyTo(File(backupDirectory, name), overwrite = true)
+                if (current.isFile) current.copyTo(File(backup, name), overwrite = true)
             }
 
             replacementStarted = true
@@ -77,7 +78,7 @@ object DatabaseRestoreManager {
                     backupDirectory.absolutePath
                 )
                 is DatabaseHealthResult.Corrupted -> {
-                    rollback(appContext, databaseDirectory, backupDirectory)
+                    rollback(appContext, databaseDirectory, backup)
                     DatabaseRestoreResult.Failed(
                         "O backup também apresentou corrupção. O banco anterior foi preservado. Detalhe: ${health.detail}"
                     )
@@ -90,13 +91,15 @@ object DatabaseRestoreManager {
                 }
             }
         } catch (cancelled: CancellationException) {
-            if (replacementStarted && backupDirectory != null) {
-                runCatching {
-                    rollback(
-                        appContext,
-                        appContext.getDatabasePath(DATABASE_NAME).parentFile!!,
-                        backupDirectory
-                    )
+            if (replacementStarted) {
+                backupDirectory?.let { backup ->
+                    runCatching {
+                        rollback(
+                            appContext,
+                            appContext.getDatabasePath(DATABASE_NAME).parentFile!!,
+                            backup
+                        )
+                    }
                 }
             }
             throw cancelled
