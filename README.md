@@ -357,11 +357,11 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 36% (estimativa de implementação; consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 37% (estimativa de implementação; não representa aprovação de testes).
 
-**Implementado:** Fases 1–6 possuem fundação, BoxManager, BrowserEngine, perfis AndroidX Multi-Profile, persistência, lifecycle e associação de contas. O dashboard agora detecta ausência de MULTI_PROFILE, mostra o provedor/versão e bloqueia Abrir para não compartilhar o perfil Default. A comprovação prática do isolamento e os fluxos Google permanecem na validação final.
+**Implementado:** Fases 1–6 possuem fundação, BoxManager, BrowserEngine, perfis AndroidX Multi-Profile, persistência, lifecycle e associação de contas. O dashboard agora detecta ausência de MULTI_PROFILE, mostra o provedor/versão e bloqueia Abrir para não compartilhar o perfil Default. O dashboard e a entrada direta da Box bloqueiam a navegação sem MULTI_PROFILE, sem fallback ao perfil Default. A limpeza de perfil respeita a exclusão assíncrona da API. A comprovação prática do isolamento e os fluxos Google permanecem na validação final.
 
-**Implementado:** Fases 7–8 possuem VeniceAdapter, probe DOM, extrator heurístico sob demanda, validador de completude, fallback de captura bruta e ContextEngine Markdown. O extrator ainda precisa ser comparado com o DOM real da Venice.
+**Implementado:** Fases 7–8 possuem VeniceAdapter, probe DOM, extrator heurístico sob demanda, validador de completude, fallback de captura bruta e ContextEngine Markdown. O extrator preserva turnos repetidos e ainda precisa ser comparado com o DOM real da Venice.
 
 **Implementado:** Fases 9–10 possuem importação/exportação/compartilhamento/versionamento Markdown, ProjectMemory/References, políticas de segurança, inventário de dados, diagnóstico e restauração explícita do banco com rollback.
 
