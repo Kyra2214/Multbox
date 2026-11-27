@@ -229,3 +229,7 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - BoxWebViewHost agora propaga CancellationException em vez de tratá-la como falha de criação.
 - Se a configuração da WebView falhar ou a composição for cancelada durante a inicialização, a instância parcialmente criada é parada e destruída para evitar vazamento de renderer/perfil.
 - Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (limpeza assíncrona de perfil)
+- WebViewProfileDataCleaner passou a respeitar o contrato de ProfileStore.deleteProfile(): o retorno indica aceite lógico da exclusão, enquanto parte dos dados pode ser removida do disco assincronamente.
+- Removida a verificação imediata de ausência do nome no inventário, que poderia reportar falha por exigir limpeza física instantânea.
