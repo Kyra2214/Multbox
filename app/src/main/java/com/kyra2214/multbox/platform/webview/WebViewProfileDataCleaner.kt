@@ -8,14 +8,14 @@ import com.kyra2214.multbox.core.box.ProfileCleanupResult
 
 class WebViewProfileDataCleaner : BoxProfileDataCleaner {
     @MainThread
-    override fun deleteProfile(boxId: String): ProfileCleanupResult {
+    override fun deleteProfile(boxId: String, generation: Int): ProfileCleanupResult {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             return ProfileCleanupResult.Unsupported
         }
 
         return try {
             val store = ProfileStore.getInstance()
-            val profileName = BoxWebProfileIdentity.profileName(boxId)
+            val profileName = BoxWebProfileIdentity.profileName(boxId, generation)
             if (profileName !in store.getAllProfileNames()) {
                 ProfileCleanupResult.RemovedOrAbsent
             } else {
