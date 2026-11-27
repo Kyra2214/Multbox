@@ -340,8 +340,18 @@ docs/
 - Ao concluir cada fase, registrar arquivos alterados, decisões, limitações e próxima etapa.
 - Atualizar este roadmap conforme o desenvolvimento avançar.
 
-## Estado inicial
+## Estado da execução
 
-**Status:** planejamento registrado; implementação ainda não iniciada.
+**Status:** execução do Roadmap iniciada em 2026-11-27.
 
-**Próximo passo:** confirmar a estrutura do projeto Android e executar a prova técnica de isolamento de perfis WebView antes de consolidar a estratégia de múltiplas instâncias.
+**Branch:** `main`  
+**Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
+**Progresso inicial:** 1% (estimativa de acompanhamento; consultar `RESUME_SESSION.md`).
+
+**Concluído:** Fase 0, primeiro submódulo, inspeção remota do repositório e registro do inventário em `docs/REPOSITORY_AUDIT.md`.
+
+**Próximo submódulo:** definir versão mínima do Android e dispositivos-alvo.
+
+**Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
+
+Consulte `CHANGELOG.md` e `RESUME_SESSION.md` para o histórico e o estado de retomada.
