@@ -16,7 +16,7 @@ object RawPageCaptureScript {
 
           const skip = new Set([
             'SCRIPT', 'STYLE', 'NOSCRIPT', 'NAV', 'ASIDE', 'FOOTER',
-            'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 'SVG'
+            'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 'SVG', 'FORM'
           ]);
           const tick = String.fromCharCode(96);
           const fence = tick.repeat(3);
@@ -29,6 +29,9 @@ object RawPageCaptureScript {
             const element = node;
             const tag = element.tagName;
             if (skip.has(tag) || element.getAttribute('aria-hidden') === 'true') return '';
+            if (element.isContentEditable || element.matches('[role="textbox"], [contenteditable="true"], [data-testid*="composer"]')) return '';
+            const style = window.getComputedStyle(element);
+            if (style.display === 'none' || style.visibility === 'hidden') return '';
 
             if (tag === 'PRE') {
               const code = element.querySelector('code');
