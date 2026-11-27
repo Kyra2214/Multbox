@@ -142,3 +142,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - BoxResourceManager agora ajusta slots dinamicamente e suspende Boxes excedentes.
 - BrowserScreen reage a ON_STOP/ON_START, destrói e recria WebView, restaura snapshot e atualiza limite conforme memória.
 - Fase 5 de persistência e Multi-Box concluída.
+
+### 2026-11-27 (IdentityManager)
+- Criados AccountAssociation, RoomAccountAssociationRepository e IdentityManager, com associação por Box e provedor.
+- Adicionada UI para informar e-mail/apelido, método de autenticação e estado conectado confirmado manualmente.
+- Implementado DisconnectAccountUseCase: limpeza do perfil da Box, incremento de geração e remoção da associação.
+- Limpeza geral de dados marca associações como desconectadas; exclusão da Box remove as associações persistidas.
+- Criado aviso de compatibilidade Google e opção explícita de abertura externa; nenhuma tentativa de contornar bloqueios de WebView.
+- Testes reais de Google e isolamento entre contas permanecem na validação final.
