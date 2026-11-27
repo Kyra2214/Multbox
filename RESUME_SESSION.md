@@ -3,7 +3,7 @@
 ## Estado geral
 - Repositório: https://github.com/Kyra2214/Multbox
 - Branch: main
-- Último commit: ce6fdce77f7a25f1290a6b63be0279da3aaf66bd
+- Último commit: 08b4584de268bf90b78e7cd9d732dc1d49bc977c
 - Progresso estimado: 37%
 - ZIP: não gerar; o usuário determinou trabalho diretamente no GitHub.
 - Testes/builds/validações: não executados; ficam para a fase final.
@@ -11,7 +11,7 @@
 ## Implementado
 - Fundação Android Kotlin/Compose, Room, BoxManager, CRUD, clonagem segura.
 - BrowserEngine, navegação, permissões, tratamento TLS e navegação externa.
-- AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva respeitando a exclusão assíncrona documentada.
+- AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva respeitando a exclusão assíncrona documentada e o retorno booleano de aceitação.
 - Capability guard no dashboard e no workspace: identifica o provedor WebView, informa pacote/versão e bloqueia abertura quando MULTI_PROFILE não existe, inclusive em rota restaurada, sem cair no perfil Default.
 - SessionManager, snapshots, seleção persistente, suspensão/retomada e gestão dinâmica de recursos.
 - ProviderRegistry, VeniceAdapter e GenericWebAdapter.
@@ -29,6 +29,9 @@
 4. Rever implementação e documentação das fases anteriores para localizar requisitos de código ainda não atendidos.
 5. Não iniciar Fase 11 até que todos os requisitos de implementação estejam completos.
 6. Fase 12 é expansão futura, fora do MVP atual.
+
+## Correção desta continuação
+- `WebViewProfileDataCleaner` agora só retorna sucesso se `ProfileStore.deleteProfile()` retornar `true`; `false` não permite apagar os metadados da Box como se a limpeza tivesse ocorrido.
 
 ## Próximo submódulo
 - Continuar a implementação do próximo requisito de código independente do Roadmap. Não executar testes, builds ou validações.
