@@ -3,6 +3,7 @@ package com.kyra2214.multbox.core.identity
 import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.ProfileCleanupResult
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.core.box.model.BoxLifecycleState
 import com.kyra2214.multbox.core.session.SessionRepository
 import kotlinx.coroutines.CancellationException
 
@@ -29,6 +30,18 @@ class DisconnectAccountUseCase(
         if (accountRepository.find(boxId, providerKey) == null) {
             return DisconnectAccountResult.NotFound
         }
+        val reset = try {
+            box.resetProfile()
+        } catch (error: IllegalArgumentException) {
+            return DisconnectAccountResult.Failed(
+                error.message ?: "Feche a Box antes de desconectar a conta."
+            )
+        }
+        if (box.lifecycleState == BoxLifecycleState.ACTIVE) {
+            return DisconnectAccountResult.Failed(
+                "Feche a Box antes de desconectar a conta."
+            )
+        }
 
         when (val cleanup = profileDataCleaner.deleteProfile(boxId, box.profileGeneration)) {
             ProfileCleanupResult.RemovedOrAbsent -> Unit
@@ -39,7 +52,7 @@ class DisconnectAccountUseCase(
         }
 
         return try {
-            boxRepository.update(box.resetProfile())
+            boxRepository.update(reset)
             accountRepository.delete(boxId, providerKey)
             sessionRepository.deleteSnapshot(boxId)
             DisconnectAccountResult.Disconnected
