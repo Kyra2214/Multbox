@@ -23,7 +23,7 @@ object RawPageCaptureScript {
           const text = (value) => (value || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
 
           function render(node) {
-            if (node.nodeType === Node.TEXT_NODE) return (node.nodeValue || '').replace(/\\u00a0/g, ' ').replace(/[ \\t]+/g, ' ');
+            if (node.nodeType === Node.TEXT_NODE) return normalizeInline(node.nodeValue);
             if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
             const element = node;
@@ -61,7 +61,7 @@ object RawPageCaptureScript {
             }
             if (tag === 'STRONG' || tag === 'B') return '**' + value + '**';
             if (tag === 'EM' || tag === 'I') return '*' + value + '*';
-            if (tag === 'CODE') return tick + value.replaceAll(tick, '\\\\' + tick) + tick;
+            if (tag === 'CODE') return tick + value.replaceAll(tick, String.fromCharCode(92) + tick) + tick;
             if (tag === 'A') {
               const href = element.href || '';
               return href ? '[' + value + '](' + href + ')' : value;
