@@ -4,6 +4,7 @@ import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.ProfileCleanupResult
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionRepository
+import com.kyra2214.multbox.core.identity.AccountAssociationRepository
 
 sealed interface DeleteBoxResult {
     data object Deleted : DeleteBoxResult
@@ -15,7 +16,8 @@ sealed interface DeleteBoxResult {
 class DeleteBoxUseCase(
     private val repository: BoxRepository,
     private val profileDataCleaner: BoxProfileDataCleaner,
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    private val accountRepository: AccountAssociationRepository
 ) {
     suspend operator fun invoke(
         id: String,
@@ -34,6 +36,7 @@ class DeleteBoxUseCase(
 
         return if (repository.deleteMetadata(id)) {
             sessionRepository.deleteSnapshot(id)
+            accountRepository.deleteForBox(id)
             DeleteBoxResult.Deleted
         } else {
             DeleteBoxResult.NotFound
