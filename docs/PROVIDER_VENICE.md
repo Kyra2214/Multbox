@@ -21,3 +21,9 @@ The adapter advertises Google sign-in as a provider capability, but Google may r
 ## Scope
 
 The first Venice adapter only provides provider metadata, host matching and initial navigation. Site-specific message extraction, normalization and change detection remain in later roadmap phases.
+
+## DOM inspection
+
+The adapter exposes a metadata-only inspection script through the browser's **Inspecionar DOM** action. It reports the page URL/title, available `data-testid` values, and candidate node metadata (tag, role, class, aria-label, text length and child count). It deliberately does not return message text, form values, cookies, account identifiers or tokens.
+
+The probe is implemented, but the live Venice DOM has not yet been inspected from a running Multbox build. Stable message selectors and conversation grouping remain unconfirmed and must not be treated as production extraction rules until the deferred runtime inspection is completed.
