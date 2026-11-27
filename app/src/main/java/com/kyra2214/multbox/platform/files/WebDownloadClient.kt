@@ -65,7 +65,7 @@ class WebDownloadClient(
                     require(redirectedUrl.userInfo == null) {
                         "Redirects with embedded credentials are not allowed."
                     }
-                    if (!redirectedUrl.host.equals(currentUrl.host, ignoreCase = true)) {
+                    if (!sameOrigin(redirectedUrl, currentUrl)) {
                         currentReferer = null
                     }
                     currentUrl = redirectedUrl
@@ -103,6 +103,14 @@ class WebDownloadClient(
         private const val READ_TIMEOUT_MS = 45_000
         private const val MAX_REDIRECTS = 5
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+
+        private fun sameOrigin(first: URL, second: URL): Boolean {
+            val firstPort = if (first.port >= 0) first.port else first.defaultPort
+            val secondPort = if (second.port >= 0) second.port else second.defaultPort
+            return first.protocol.equals(second.protocol, ignoreCase = true) &&
+                first.host.equals(second.host, ignoreCase = true) &&
+                firstPort == secondPort
+        }
 
         fun suggestedFileName(request: WebDownloadRequest): String {
             val guessed = URLUtil.guessFileName(
