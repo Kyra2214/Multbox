@@ -16,7 +16,7 @@
 - SessionManager, snapshots, seleção persistente, suspensão/retomada e gestão dinâmica de recursos.
 - ProviderRegistry, VeniceAdapter e GenericWebAdapter.
 - IdentityManager com associação de conta por Box e login manual.
-- Venice DOM probe, extrator heurístico, validação de completude e fallback bruto.
+- Venice DOM probe, extrator heurístico, validação de completude e fallback bruto; mensagens repetidas são preservadas para não truncar turnos legítimos.
 - ContextEngine, captura manual sob demanda, prévia e composição Markdown.
 - Importação/exportação/compartilhamento/versionamento, ProjectMemory e ProjectReferences.
 - DatabaseHealthMonitor, exportação diagnóstica e restauração explícita com rollback.
