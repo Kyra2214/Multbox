@@ -26,6 +26,7 @@ import com.kyra2214.multbox.core.isolation.WorkerProcessSlot
 import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
 import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
+import com.kyra2214.multbox.platform.browser.VeniceKeyboardPolicy
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryConfigurator
@@ -58,6 +59,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
     private var boxId: String? = null
     private var pendingScroll: Pair<Int, Int>? = null
     private var thirdPartyCookiesEnabled: Boolean = false
+    private var rendererRecoveryCount: Int = 0
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +75,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         val boxId_ = intent.getStringExtra(EXTRA_BOX_ID)
         val url = intent.getStringExtra(EXTRA_URL)
         thirdPartyCookiesEnabled = intent.getBooleanExtra(EXTRA_THIRD_PARTY_COOKIES, false)
+        rendererRecoveryCount = intent.getIntExtra(EXTRA_RENDERER_RECOVERY_COUNT, 0)
 
         val failure = validate(slot, boxId_, url)
         if (failure != null) {
@@ -337,6 +340,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         private val onFinished: (WebView) -> Unit
     ) : WebViewClient() {
         override fun onPageFinished(view: WebView, url: String?) {
+            VeniceKeyboardPolicy.install(view, url)
             onFinished(view)
         }
 
@@ -367,7 +371,16 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            onFatal("O renderizador da Box foi encerrado. Feche e abra a Box novamente.")
+            if (rendererRecoveryCount < MAX_RENDERER_RECOVERIES) {
+                rendererRecoveryCount += 1
+                intent.putExtra(EXTRA_RENDERER_RECOVERY_COUNT, rendererRecoveryCount)
+                view.url?.takeIf(::isSafeHttpsUrl)?.let { intent.putExtra(EXTRA_URL, it) }
+                intent.putExtra(EXTRA_SCROLL_X, view.scrollX.coerceAtLeast(0))
+                intent.putExtra(EXTRA_SCROLL_Y, view.scrollY.coerceAtLeast(0))
+                runOnUiThread { if (!isFinishing && !isDestroyed) recreate() }
+            } else {
+                onFatal("O renderizador da Box foi encerrado repetidamente. Feche e abra a Box novamente.")
+            }
             return true
         }
     }
@@ -380,6 +393,8 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         const val EXTRA_SCROLL_X = "com.kyra2214.multbox.extra.SCROLL_X"
         const val EXTRA_SCROLL_Y = "com.kyra2214.multbox.extra.SCROLL_Y"
         const val EXTRA_THIRD_PARTY_COOKIES = "com.kyra2214.multbox.extra.THIRD_PARTY_COOKIES"
+        const val EXTRA_RENDERER_RECOVERY_COUNT = "com.kyra2214.multbox.extra.RENDERER_RECOVERY_COUNT"
+        private const val MAX_RENDERER_RECOVERIES = 2
 
         fun isSafeHttpsUrl(url: String?): Boolean {
             if (url.isNullOrBlank()) return false
