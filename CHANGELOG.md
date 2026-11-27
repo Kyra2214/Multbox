@@ -233,3 +233,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 ### 2026-11-27 (limpeza assíncrona de perfil)
 - WebViewProfileDataCleaner passou a respeitar o contrato de ProfileStore.deleteProfile(): o retorno indica aceite lógico da exclusão, enquanto parte dos dados pode ser removida do disco assincronamente.
 - Removida a verificação imediata de ausência do nome no inventário, que poderia reportar falha por exigir limpeza física instantânea.
+
+### 2026-11-27 (integridade da extração Venice)
+- Removida a deduplicação por papel+texto do extrator: mensagens idênticas podem ser turnos legítimos e não devem desaparecer do contexto.
+- Mantido somente o filtro de candidatos aninhados para evitar serializar o mesmo nó estrutural mais de uma vez.
+- Corrigido docs/PROVIDER_VENICE.md, que ainda descrevia a extração como não implementada.
+- A compatibilidade dos seletores com o DOM real continua pendente; nenhum teste ou build foi executado.
