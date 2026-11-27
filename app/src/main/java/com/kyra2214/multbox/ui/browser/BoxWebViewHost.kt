@@ -5,6 +5,8 @@ import android.view.ViewGroup
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.SafeBrowsingResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
@@ -74,6 +76,24 @@ fun BoxWebViewHost(
                             "Conexão segura bloqueada",
                             "O certificado SSL do site não foi aceito. A navegação foi cancelada."
                         )
+                    }
+
+                    override fun onReceivedHttpError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        errorResponse: WebResourceResponse?
+                    ) {
+                        val status = errorResponse?.statusCode ?: return
+                        if (request?.isForMainFrame == true && status >= 400) {
+                            val description = "O servidor respondeu com HTTP $status."
+                            controller.onLoadFailed(
+                                view,
+                                "Resposta HTTP com erro",
+                                description,
+                                request.url.toString()
+                            )
+                            latestOnError("Resposta HTTP com erro", description)
+                        }
                     }
 
                     override fun onReceivedError(
