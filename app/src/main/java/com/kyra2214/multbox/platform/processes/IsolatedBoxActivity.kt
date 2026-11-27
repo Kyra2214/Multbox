@@ -56,6 +56,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
     private var contextCapture: IsolatedContextCapture? = null
     private var boxId: String? = null
     private var pendingScroll: Pair<Int, Int>? = null
+    private var thirdPartyCookiesEnabled: Boolean = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +71,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         val slot = WorkerProcessSlot(expectedSlotIndex)
         val boxId_ = intent.getStringExtra(EXTRA_BOX_ID)
         val url = intent.getStringExtra(EXTRA_URL)
+        thirdPartyCookiesEnabled = thirdPartyCookiesEnabled
 
         val failure = validate(slot, boxId_, url)
         if (failure != null) {
@@ -156,6 +158,10 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                 setOnClickListener { contextCapture?.generate() }
             })
             addView(Button(this@IsolatedBoxActivity).apply {
+                text = "Trocar Box"
+                setOnClickListener { showBoxSwitcher() }
+            })
+            addView(Button(this@IsolatedBoxActivity).apply {
                 text = "Fechar Box"
                 setOnClickListener { finish() }
             })
@@ -179,6 +185,60 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                 insets
             }
         }
+    }
+
+    private fun showBoxSwitcher() {
+        val currentId = boxId ?: return
+        val client = sessionClient
+        if (client == null) {
+            android.widget.Toast.makeText(this, "Conexão de sessões indisponível.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val loading = AlertDialog.Builder(this)
+            .setTitle("Trocar de Box")
+            .setMessage("Carregando Boxes…")
+            .setNegativeButton("Cancelar", null)
+            .create()
+        loading.show()
+        Thread {
+            val boxes = client.listBoxes(currentId)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                loading.dismiss()
+                if (boxes == null) {
+                    android.widget.Toast.makeText(this, "Não foi possível carregar as Boxes.", android.widget.Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                val targets = boxes.filter { it.id != currentId }
+                if (targets.isEmpty()) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Trocar de Box")
+                        .setMessage("Não há outra Box cadastrada.")
+                        .setPositiveButton("OK", null)
+                        .show()
+                    return@runOnUiThread
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Abrir outra Box")
+                    .setItems(targets.map { "${it.name} · ${it.providerKey}" }.toTypedArray()) { _, index ->
+                        val selected = targets[index]
+                        sendSnapshot()
+                        Thread {
+                            val launched = client.switchToBox(currentId, selected.id, thirdPartyCookiesEnabled)
+                            runOnUiThread {
+                                if (launched) finish()
+                                else android.widget.Toast.makeText(
+                                    this,
+                                    "Não foi possível abrir a Box. Verifique o limite de quatro processos e o endereço inicial.",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }.start()
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }
+        }.start()
     }
 
     private fun showGoogleGuidance(url: String) {
