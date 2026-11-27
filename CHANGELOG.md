@@ -268,3 +268,7 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Uma gravação antiga em andamento não pode terminar depois da exclusão e recriar um snapshot obsoleto.
 - Atualizada a arquitetura para refletir AndroidX WebKit Multi-Profile no processo principal; o fallback por sufixo/processos continua futuro e condicionado à necessidade comprovada.
 - Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (ordem de restauração de sessão)
+- A entrada na Box aguarda a conclusão do snapshot pendente antes de ler o estado persistido, evitando restaurar URL/rolagem anteriores enquanto o salvamento do fechamento ainda está em andamento.
+- Nenhum teste ou build foi executado.
