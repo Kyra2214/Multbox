@@ -31,13 +31,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
+import com.kyra2214.multbox.core.session.BoxSessionSnapshot
+import com.kyra2214.multbox.core.session.SessionManager
 
 @Composable
 fun BoxWebViewHost(
     boxId: String,
     profileGeneration: Int,
     initialUrl: String?,
+    initialScrollX: Int,
+    initialScrollY: Int,
     controller: BrowserController,
+    sessionManager: SessionManager,
     onMediaPermissionRequest: (PermissionRequest) -> Unit,
     onGeolocationRequest: (String, GeolocationPermissions.Callback) -> Unit,
     onFileChooserRequest: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
@@ -54,9 +59,24 @@ fun BoxWebViewHost(
     var webView by remember(boxId, profileGeneration) { mutableStateOf<WebView?>(null) }
     var creationError by remember(boxId, profileGeneration) { mutableStateOf<String?>(null) }
 
+    fun saveSnapshot(view: WebView) {
+        val state = controller.state.value
+        sessionManager.scheduleSnapshotSave(
+            BoxSessionSnapshot(
+                boxId = boxId,
+                lastUrl = view.url ?: state.currentUrl,
+                pageTitle = view.title ?: state.pageTitle,
+                scrollX = view.scrollX,
+                scrollY = view.scrollY,
+                updatedAtEpochMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
     LaunchedEffect(boxId, profileGeneration) {
         runCatching {
             WebViewProfileFactory(context).createForBox(boxId, profileGeneration).apply {
+                var restoredScroll = false
                 WebViewCompatibilityConfigurator().configure(this)
 
                 webViewClient = object : WebViewClient() {
@@ -85,7 +105,14 @@ fun BoxWebViewHost(
                     }
 
                     override fun onPageFinished(view: WebView?, url: String?) {
-                        if (view != null) controller.onPageFinished(view, url)
+                        if (view != null) {
+                            if (!restoredScroll) {
+                                view.scrollTo(initialScrollX, initialScrollY)
+                                restoredScroll = true
+                            }
+                            controller.onPageFinished(view, url)
+                            saveSnapshot(view)
+                        }
                     }
 
                     override fun onReceivedSslError(
@@ -199,9 +226,14 @@ fun BoxWebViewHost(
 
                     override fun onReceivedTitle(view: WebView?, title: String?) {
                         controller.onTitleReceived(title)
+                        view?.let(::saveSnapshot)
                     }
                 }
                 controller.attach(this)
+                setOnScrollChangeListener { view, scrollX, scrollY, _, _ ->
+                    controller.onScrollChanged(scrollX, scrollY)
+                    (view as? WebView)?.let(::saveSnapshot)
+                }
                 loadUrl(initialUrl?.takeIf(String::isNotBlank) ?: "about:blank")
             }
         }.onSuccess { created ->
@@ -220,6 +252,7 @@ fun BoxWebViewHost(
         )
         DisposableEffect(currentWebView) {
             onDispose {
+                saveSnapshot(currentWebView)
                 currentWebView.stopLoading()
                 controller.detach(currentWebView)
                 (currentWebView.parent as? ViewGroup)?.removeView(currentWebView)
