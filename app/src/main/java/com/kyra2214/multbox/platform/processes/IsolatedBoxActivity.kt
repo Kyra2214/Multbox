@@ -1,7 +1,6 @@
 package com.kyra2214.multbox.platform.processes
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.AlertDialog
 import android.app.Application
 import android.graphics.Bitmap
@@ -20,6 +19,8 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import com.kyra2214.multbox.core.isolation.WorkerProcessSlot
 import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
 import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
@@ -48,7 +49,7 @@ import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryResult
  * Account association stays in the main-process dashboard; ProjectMemory rules/decisions are edited
  * only in the main-process UI.
  */
-abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Activity() {
+abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : ComponentActivity() {
     private var webView: WebView? = null
     private var sessionClient: IsolatedSessionClient? = null
     private var features: IsolatedBoxWebFeatures? = null
@@ -59,6 +60,12 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Activit
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val view = webView
+                if (view != null && view.canGoBack()) view.goBack() else finish()
+            }
+        })
 
         val slot = WorkerProcessSlot(expectedSlotIndex)
         val boxId_ = intent.getStringExtra(EXTRA_BOX_ID)
@@ -126,12 +133,6 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Activit
             is WebViewDataDirectoryResult.Failed -> "Sufixo de dados não aplicado: ${result.reason}"
             WebViewDataDirectoryResult.MainProcessSkipped, null -> "Sufixo de dados não configurado."
         }
-    }
-
-    @Deprecated("Back handling kept simple for the plain Activity host.")
-    override fun onBackPressed() {
-        val view = webView
-        if (view != null && view.canGoBack()) view.goBack() else super.onBackPressed()
     }
 
     @Deprecated("Delegates to the isolated web features.")
