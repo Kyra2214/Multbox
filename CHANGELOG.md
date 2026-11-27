@@ -120,3 +120,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Adicionada ação Limpar dados no dashboard, separada da exclusão da Box.
 - Registrada a decisão de não usar o perfil Default como fallback caso MULTI_PROFILE esteja ausente.
 - Provas práticas de isolamento e compatibilidade de provedores permanecem na validação final.
+
+### 2026-11-27 (SessionManager)
+- Criados BoxSessionSnapshot, SessionDao, AppStateDao, SessionRepository e RoomSessionRepository.
+- Banco Room atualizado para versão 3 com migração não destrutiva para snapshots e estado da aplicação.
+- SessionManager salva URL, título e rolagem com debounce; BrowserWorkspace restaura o snapshot ao reabrir a Box.
+- SelectedBoxStore persiste e restaura a Box selecionada entre reinicializações.
+- Exclusão e redefinição de dados removem o snapshot associado.
+- Suspensão/retomada e gestão de RAM permanecem no próximo submódulo; nenhum build/teste executado.
