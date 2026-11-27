@@ -27,7 +27,7 @@ class WebDownloadClient(
         val jobContext = currentCoroutineContext()
         var currentUrl = URL(request.url)
         require(currentUrl.userInfo == null) {
-            "URLs with embedded credentials are not allowed."
+            "URLs com credenciais embutidas não são permitidas."
         }
         var currentReferer = request.referer
         var redirects = 0
@@ -35,7 +35,7 @@ class WebDownloadClient(
         while (true) {
             jobContext.ensureActive()
             require(currentUrl.protocol.equals("https", ignoreCase = true)) {
-                "Downloads are restricted to HTTPS addresses."
+                "Downloads são permitidos somente por endereços HTTPS."
             }
 
             val connection = currentUrl.openConnection() as HttpURLConnection
@@ -63,7 +63,7 @@ class WebDownloadClient(
                         ?: error("O servidor enviou um redirecionamento sem destino.")
                     val redirectedUrl = URL(currentUrl, location)
                     require(redirectedUrl.userInfo == null) {
-                        "Redirects with embedded credentials are not allowed."
+                        "Redirecionamentos com credenciais embutidas não são permitidos."
                     }
                     if (!sameOrigin(redirectedUrl, currentUrl)) {
                         currentReferer = null
