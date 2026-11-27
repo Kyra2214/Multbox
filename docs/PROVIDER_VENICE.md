@@ -27,3 +27,9 @@ The first Venice adapter only provides provider metadata, host matching and init
 The adapter exposes a metadata-only inspection script through the browser's **Inspecionar DOM** action. It reports the page URL/title, available `data-testid` values, and candidate node metadata (tag, role, class, aria-label, text length and child count). It deliberately does not return message text, form values, cookies, account identifiers or tokens.
 
 The probe is implemented, but the live Venice DOM has not yet been inspected from a running Multbox build. Stable message selectors and conversation grouping remain unconfirmed and must not be treated as production extraction rules until the deferred runtime inspection is completed.
+
+## Heuristic message extraction
+
+The on-demand extractor searches for message-like nodes marked by data-testid, data-message-id or message-related class names. It walks nearby ancestors to infer USER/ASSISTANT roles and serializes accessible message content to Markdown. Extraction is accepted as structured only when at least two messages are found and both user and assistant roles are unambiguous. Otherwise, the ContextEngine falls back to the raw main-page capture and includes the reasons in its warnings.
+
+This is a conservative heuristic, not a verified Venice DOM contract. The real DOM must still be inspected in a running app and the candidate rules adjusted before treating structured extraction as validated.
