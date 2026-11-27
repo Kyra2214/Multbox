@@ -4,12 +4,16 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.kyra2214.multbox.data.database.dao.BoxDao
 import com.kyra2214.multbox.data.database.entity.BoxEntity
+import com.kyra2214.multbox.data.database.entity.BoxSessionEntity
+import com.kyra2214.multbox.data.database.entity.AppStateEntity
 
 @Database(
-    entities = [BoxEntity::class],
-    version = 2,
+    entities = [BoxEntity::class, BoxSessionEntity::class, AppStateEntity::class],
+    version = 3,
     exportSchema = true
 )
 abstract class MultboxDatabase : RoomDatabase() {
     abstract fun boxDao(): BoxDao
+    abstract fun sessionDao(): com.kyra2214.multbox.data.database.dao.SessionDao
+    abstract fun appStateDao(): com.kyra2214.multbox.data.database.dao.AppStateDao
 }
