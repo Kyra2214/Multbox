@@ -45,7 +45,7 @@ A primeira integração de referência será a interface web da Venice AI. O des
 ### 3. BrowserEngine
 - WebViewHost: criação e ciclo de vida da WebView.
 - NavigationController: endereço, voltar, avançar, atualizar e parar.
-- QuickBoxSwitcher: alternância direta entre Boxes a partir do navegador.
+- QuickBoxSwitcher: alternância direta entre Boxes a partir do navegador Multi-Profile e também nas Activities worker via IPC autenticado, preservando URL/rolagem e o slot de cada sessão.
 - LoadingState: progresso e falhas de carregamento.
 - DownloadManager: downloads iniciados pelo usuário.
 - ExternalNavigation: abertura externa quando um site não funcionar em WebView.
