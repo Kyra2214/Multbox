@@ -3,7 +3,7 @@
 ## Estado geral
 - Repositório: https://github.com/Kyra2214/Multbox
 - Branch: main
-- Último commit: ba8e092cc04ab39430334438986d54ec43eb5c6a
+- Último commit: 810fef4718005d1ea127a1d352ca013ede566061
 - Progresso estimado: 37%
 - ZIP: não gerar; o usuário determinou trabalho diretamente no GitHub.
 - Testes/builds/validações: não executados; ficam para a fase final.
@@ -36,7 +36,7 @@
 
 ## Implementação desta continuação
 - Criados WebDownloadRequest e WebDownloadClient; downloads iniciados pela página exigem confirmação e destino escolhido pelo usuário.
-- O download usa cookies do perfil da Box, reconsulta cookies em cada redirecionamento HTTPS, limita saltos, bloqueia credenciais embutidas e só envia referer na mesma origem HTTPS.
+- O download usa cookies do perfil da Box, reconsulta cookies em cada redirecionamento HTTPS, limita saltos, bloqueia credenciais embutidas, restringe referer à mesma origem e sanitiza nomes de arquivo.
 - Adicionada documentação docs/DOWNLOADS.md e checklist correspondente à Fase 3.
 
 ## Correções desta continuação
