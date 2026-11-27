@@ -160,8 +160,8 @@ A extração automática não será prometida para qualquer site. Cada plataform
 ## Roadmap completo
 
 ### Fase 0 — Especificação e prova técnica
-- [ ] Inspecionar o repositório e registrar a estrutura inicial.
-- [ ] Definir versão mínima do Android e dispositivos-alvo.
+- [x] Inspecionar o repositório e registrar a estrutura inicial.
+- [x] Definir versão mínima do Android e dispositivos-alvo.
 - [ ] Definir arquitetura de módulos e convenções.
 - [ ] Documentar limitações do Android WebView.
 - [ ] Fazer prova técnica de isolamento por perfil/processo.
@@ -348,9 +348,9 @@ docs/
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
 **Progresso inicial:** 1% (estimativa de acompanhamento; consultar `RESUME_SESSION.md`).
 
-**Concluído:** Fase 0, primeiro submódulo, inspeção remota do repositório e registro do inventário em `docs/REPOSITORY_AUDIT.md`.
+**Concluído:** Fase 0, inspeção do repositório e definição do baseline Android em `docs/REPOSITORY_AUDIT.md` e `docs/ANDROID_BASELINE.md`.
 
-**Próximo submódulo:** definir versão mínima do Android e dispositivos-alvo.
+**Próximo submódulo:** definir arquitetura de módulos e convenções.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
