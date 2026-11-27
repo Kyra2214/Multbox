@@ -3,8 +3,7 @@
 ## Ferramentas
 
 - JDK 17.
-- Android SDK Platform 37 para compileSdk.
-- Android SDK Platform 36 para targetSdk.
+- Android SDK Platform 36 para compileSdk e targetSdk.
 - Android Gradle Plugin 9.3.1.
 - Gradle 9.9.3 via Gradle Wrapper versionado.
 - Kotlin 2.4.21.
@@ -32,4 +31,4 @@ O workflow `.github/workflows/android-ci.yml` executa lint e `assembleDebug` em 
 - `./gradlew :app:assembleDebug`
 - `./gradlew :app:lint`
 
-Esses comandos são os mesmos usados pelo CI. O build local requer JDK 17 e Android SDK com as plataformas 36 e 37.
+Esses comandos são os mesmos usados pelo CI. O build local requer JDK 17 e Android SDK com a plataforma 36.

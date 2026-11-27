@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.kyra2214.multbox"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.kyra2214.multbox"
