@@ -98,7 +98,8 @@ fun BoxWebViewHost(
                         val pageUri = Uri.parse(this.url.orEmpty())
                         val safeReferer = if (
                             pageUri.scheme.equals("https", ignoreCase = true) &&
-                            pageUri.host.equals(downloadUri.host, ignoreCase = true)
+                            pageUri.host.equals(downloadUri.host, ignoreCase = true) &&
+                            pageUri.port == downloadUri.port
                         ) {
                             Uri.Builder()
                                 .scheme(pageUri.scheme)
