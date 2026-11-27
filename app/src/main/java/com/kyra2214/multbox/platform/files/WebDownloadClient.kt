@@ -118,10 +118,13 @@ class WebDownloadClient(
                 request.contentDisposition,
                 request.mimeType
             )
-            return guessed
-                .replace(Regex("""[\\/:*?"<>|]"""), "_")
+            val safeName = guessed
+                .substringAfterLast('/')
+                .substringAfterLast('\\\\')
+                .replace(Regex("""[\\\\/:*?"<>|]"""), "_")
                 .take(180)
-                .ifBlank { "download" }
+            return safeName.takeUnless { it.isBlank() || it == "." || it == ".." }
+                ?: "download"
         }
     }
 }
