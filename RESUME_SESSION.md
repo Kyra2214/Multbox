@@ -127,3 +127,11 @@
 - Interface simplificada nos dois modos: somente “Trocar Box” no topo; sem barra de endereço, botão Ir, voltar/avançar/atualizar/parar ou faixa de ferramentas do navegador. A página selecionada ocupa o restante da tela.
 - Barra de navegação do Android permanece visível. URL inicial e snapshots continuam sendo usados internamente para abrir/restaurar a página.
 - Alterações de interface ainda aguardam validação prática no aparelho; nenhum teste/build foi executado.
+
+
+## Correções solicitadas (2026-11-27, envio e tela branca)
+- Venice: Enter não submete o prompt; em textarea/contenteditable mantém a quebra de linha e bloqueia o handler de envio por teclado. O envio fica reservado ao botão Enviar.
+- Multi-Profile: recuperação automática do renderizador encerrado, com até duas recriações da WebView e restauração de URL/rolagem; teardown protegido contra destruição duplicada.
+- Fallback worker: Activity recria a Box até duas vezes após encerramento do renderizador, preservando URL/rolagem.
+- Manifesto: MainActivity e quatro workers em orientação retrato exclusivamente. Orientação horizontal não é suportada por decisão explícita do usuário.
+- Não foram executados builds, testes ou validações; confirmação prática fica para a instalação do APK.
