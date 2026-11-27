@@ -22,19 +22,20 @@ import com.kyra2214.multbox.core.context.ContextMetadata
 @Composable
 fun ContextMetadataDialog(
     projectName: String,
+    initialMetadata: ContextMetadata? = null,
     onDismiss: () -> Unit,
     onGenerate: (ContextMetadata) -> Unit
 ) {
-    var projectNameValue by remember(projectName) { mutableStateOf(projectName) }
-    var objective by remember(projectName) { mutableStateOf("") }
-    var instructions by remember(projectName) { mutableStateOf("") }
-    var decisions by remember(projectName) { mutableStateOf("") }
-    var progress by remember(projectName) { mutableStateOf("") }
-    var pendingTasks by remember(projectName) { mutableStateOf("") }
-    var problems by remember(projectName) { mutableStateOf("") }
-    var attempts by remember(projectName) { mutableStateOf("") }
-    var nextTask by remember(projectName) { mutableStateOf("") }
-    var uncertainties by remember(projectName) { mutableStateOf("") }
+    var projectNameValue by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.projectName ?: projectName) }
+    var objective by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.objective.orEmpty()) }
+    var instructions by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.instructions?.joinToString("\n").orEmpty()) }
+    var decisions by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.decisions?.joinToString("\n").orEmpty()) }
+    var progress by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.progress?.joinToString("\n").orEmpty()) }
+    var pendingTasks by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.pendingTasks?.joinToString("\n").orEmpty()) }
+    var problems by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.problems?.joinToString("\n").orEmpty()) }
+    var attempts by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.attempts?.joinToString("\n").orEmpty()) }
+    var nextTask by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.nextTask.orEmpty()) }
+    var uncertainties by remember(projectName, initialMetadata) { mutableStateOf(initialMetadata?.uncertainties?.joinToString("\n").orEmpty()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
