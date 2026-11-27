@@ -1,3 +1,10 @@
+### 2026-11-27 (envio Venice e recuperação da Box)
+- No Venice, Enter deixa de disparar o envio: em editores multilinha continua inserindo quebra de linha; a submissão fica reservada ao botão Enviar. Shift+Enter mantém o comportamento multilinha nativo.
+- No modo Multi-Profile, encerramento do processo de renderização agora recria a WebView até duas vezes, restaurando URL e posição de rolagem; após falhas repetidas, apresenta erro explícito em vez de permanecer em uma tela vazia.
+- No fallback multi-processo, a Activity recria a Box até duas vezes após encerramento do renderizador, preservando URL e rolagem.
+- MainActivity e os quatro workers foram fixados em orientação retrato, conforme solicitado. A navegação Android permanece disponível.
+- Nenhum build, teste ou validação foi executado.
+
 # Changelog
 
 Todas as alterações relevantes do Multbox serão registradas aqui.
