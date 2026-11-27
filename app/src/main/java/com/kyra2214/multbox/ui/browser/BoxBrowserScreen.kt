@@ -805,7 +805,6 @@ private fun BrowserWorkspace(
                         onError("Não foi possível importar o contexto", error.message ?: "Erro desconhecido.")
                     }
                 }
-                }
             }
         )
     }
