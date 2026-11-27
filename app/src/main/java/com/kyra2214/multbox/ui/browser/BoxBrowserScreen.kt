@@ -65,6 +65,7 @@ import com.kyra2214.multbox.platform.browser.RawPageCaptureScript
 import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
+import com.kyra2214.multbox.ui.browser.ContextMetadataDialog
 import kotlinx.coroutines.launch
 
 private data class PendingMediaPrompt(
@@ -203,6 +204,7 @@ private fun BrowserWorkspace(
     var contextPreview by remember(profile.id) { mutableStateOf<String?>(null) }
     var contextWarnings by remember(profile.id) { mutableStateOf<List<String>>(emptyList()) }
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
+    var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
     val contextEngine = remember { ContextEngine() }
 
     val domProbeScript = remember(profile.providerKey, providerRegistry) {
@@ -281,6 +283,29 @@ private fun BrowserWorkspace(
         }
     }
 
+    fun captureContext(metadata: ContextMetadata) {
+        isCapturingContext = true
+        controller.evaluateJavascript(RawPageCaptureScript.source) { result ->
+            runCatching {
+                val capture = RawPageCaptureParser.parse(
+                    result.orEmpty(),
+                    profile.id,
+                    profile.providerKey
+                )
+                contextEngine.composeRawCapture(capture, metadata)
+            }.onSuccess { document ->
+                contextPreview = document.markdown
+                contextWarnings = document.warnings
+            }.onFailure { error ->
+                onError(
+                    "Não foi possível gerar o contexto",
+                    error.message ?: "A página não pôde ser capturada."
+                )
+            }
+            isCapturingContext = false
+        }
+    }
+
     if (!isForeground) {
         Column(
             modifier = modifier
@@ -346,31 +371,7 @@ private fun BrowserWorkspace(
             }
             TextButton(
                 enabled = !isCapturingContext,
-                onClick = {
-                    isCapturingContext = true
-                    controller.evaluateJavascript(RawPageCaptureScript.source) { result ->
-                        runCatching {
-                            val capture = RawPageCaptureParser.parse(
-                                result.orEmpty(),
-                                profile.id,
-                                profile.providerKey
-                            )
-                            contextEngine.composeRawCapture(
-                                capture,
-                                ContextMetadata(projectName = profile.displayName)
-                            )
-                        }.onSuccess { document ->
-                            contextPreview = document.markdown
-                            contextWarnings = document.warnings
-                        }.onFailure { error ->
-                            onError(
-                                "Não foi possível gerar o contexto",
-                                error.message ?: "A página não pôde ser capturada."
-                            )
-                        }
-                        isCapturingContext = false
-                    }
-                }
+                onClick = { showMetadataDialog = true }
             ) {
                 Text(if (isCapturingContext) "Capturando…" else "Gerar Contexto .MD")
             }
@@ -533,6 +534,17 @@ private fun BrowserWorkspace(
                 }) {
                     Text("Abrir externamente")
                 }
+            }
+        )
+    }
+
+    if (showMetadataDialog) {
+        ContextMetadataDialog(
+            projectName = profile.displayName,
+            onDismiss = { showMetadataDialog = false },
+            onGenerate = { metadata ->
+                showMetadataDialog = false
+                captureContext(metadata)
             }
         )
     }
