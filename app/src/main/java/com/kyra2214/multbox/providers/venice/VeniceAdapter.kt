@@ -15,4 +15,6 @@ class VeniceAdapter : WebProviderAdapter {
 
     override fun matchesHost(host: String): Boolean =
         host.lowercase() in definition.domains
+
+    override fun domProbeScript(): String = VeniceDomProbe.script
 }
