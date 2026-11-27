@@ -177,7 +177,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 
 ### Fase 2 — BoxManager
 - [x] Criar BoxProfile e estados.
-- [ ] Criar banco Room e BoxRepository.
+- [x] Criar banco Room e BoxRepository.
 - [ ] Criar Dashboard de Boxes.
 - [ ] Criar, renomear, selecionar e excluir com confirmação.
 - [ ] Criar clonagem segura de configurações.
@@ -346,11 +346,11 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 9% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 10% (consultar `RESUME_SESSION.md`).
 
 **Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
-**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile e estados já foram implementados. **Próximo submódulo:** RoomDatabase e BoxRepository. A prova prática de isolamento permanece pendente de validação final.
+**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados e RoomDatabase/BoxRepository já foram implementados. **Próximo submódulo:** BoxDashboard. A prova prática de isolamento permanece pendente de validação final.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
