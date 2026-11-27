@@ -92,7 +92,7 @@ fun BoxWebViewHost(
         creationError = null
         val targetUrl = rendererRecoveryUrl?.takeIf(String::isNotBlank)
             ?: initialUrl?.takeIf(String::isNotBlank) ?: "about:blank"
-        val targetScroll = if (rendererRecoveryAttempt > 0) rendererRecoveryScroll else initialScrollX to initialScrollY
+        val targetScroll = if (rendererRecoveryAttempt > 0) rendererRecoveryScroll else (initialScrollX to initialScrollY)
         try {
             val created = WebViewProfileFactory(context).createForBox(boxId, profileGeneration)
             candidate = created
@@ -180,9 +180,9 @@ fun BoxWebViewHost(
                         if (view != null) {
                             if (!restoredScroll) {
                                 view.scrollTo(targetScroll.first, targetScroll.second)
-                                VeniceKeyboardPolicy.install(view, url)
                                 restoredScroll = true
                             }
+                            VeniceKeyboardPolicy.install(view, url)
                             controller.onPageFinished(view, url)
                             saveSnapshot(view)
                         }
