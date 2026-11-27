@@ -80,7 +80,6 @@ class IsolatedSessionService : Service() {
                 data.enforceInterface(IsolatedSessionProtocol.DESCRIPTOR)
                 val currentBoxId = data.readString()
                 val targetBoxId = data.readString()
-                val thirdPartyCookiesEnabled = data.readInt() != 0
                 val target = resolveSwitchTarget(Binder.getCallingPid(), currentBoxId, targetBoxId)
                 reply?.writeNoException()
                 reply?.writeInt(if (target == null) 0 else 1)
