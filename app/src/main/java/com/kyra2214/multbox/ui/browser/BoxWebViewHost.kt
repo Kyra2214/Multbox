@@ -121,6 +121,7 @@ fun BoxWebViewHost(
                         error: SslError?
                     ) {
                         handler?.cancel()
+                        view?.let(::saveSnapshot)
                         controller.onLoadFailed(
                             view,
                             "Conexão segura bloqueada",
@@ -141,6 +142,7 @@ fun BoxWebViewHost(
                         val status = errorResponse?.statusCode ?: return
                         if (request?.isForMainFrame == true && status >= 400) {
                             val description = "O servidor respondeu com HTTP $status."
+                            view?.let(::saveSnapshot)
                             controller.onLoadFailed(
                                 view,
                                 "Resposta HTTP com erro",
@@ -158,6 +160,7 @@ fun BoxWebViewHost(
                     ) {
                         if (request?.isForMainFrame == true) {
                             val description = error?.description?.toString() ?: "Não foi possível carregar este endereço."
+                            view?.let(::saveSnapshot)
                             controller.onLoadFailed(
                                 view,
                                 "Falha ao carregar a página",
