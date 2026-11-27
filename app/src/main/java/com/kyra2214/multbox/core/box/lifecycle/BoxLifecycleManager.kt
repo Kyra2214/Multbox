@@ -11,6 +11,10 @@ class BoxLifecycleManager(
     private val resources: BoxResourceManager,
     private val scope: CoroutineScope
 ) {
+    suspend fun updateActiveLimit(limit: Int) {
+        resources.updateLimit(limit).forEach(::suspendRecord)
+    }
+
     fun activate(boxId: String) {
         scope.launch {
             val evicted = resources.acquire(boxId)
