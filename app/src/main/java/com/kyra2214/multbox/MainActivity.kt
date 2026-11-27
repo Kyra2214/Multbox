@@ -29,6 +29,8 @@ import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.data.database.DatabaseProvider
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
 import com.kyra2214.multbox.data.repository.RoomSessionRepository
+import com.kyra2214.multbox.data.repository.RoomAccountAssociationRepository
+import com.kyra2214.multbox.core.identity.IdentityManager
 import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
@@ -59,6 +61,12 @@ private fun MultboxNavigation() {
     val database = remember(context) { DatabaseProvider.get(context) }
     val sessionRepository = remember(database) {
         RoomSessionRepository(database.sessionDao(), database.appStateDao())
+    }
+    val accountRepository = remember(database) {
+        RoomAccountAssociationRepository(database.accountAssociationDao())
+    }
+    val identityManager = remember(accountRepository) {
+        IdentityManager(accountRepository)
     }
     val compositionScope = rememberCoroutineScope()
     val sessionManager = remember(sessionRepository, compositionScope) {
@@ -104,6 +112,8 @@ private fun MultboxNavigation() {
                     profileDataCleaner = profileDataCleaner,
                     selectedBoxStore = selectedBoxStore,
                     sessionRepository = sessionRepository,
+                    accountRepository = accountRepository,
+                    identityManager = identityManager,
                     onError = errorController::report,
                     onOpen = { boxId -> navController.navigate("box/$boxId") }
                 )
