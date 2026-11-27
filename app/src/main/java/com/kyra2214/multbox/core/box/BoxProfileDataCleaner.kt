@@ -7,5 +7,5 @@ sealed interface ProfileCleanupResult {
 }
 
 fun interface BoxProfileDataCleaner {
-    fun deleteProfile(boxId: String): ProfileCleanupResult
+    fun deleteProfile(boxId: String, generation: Int = 0): ProfileCleanupResult
 }
