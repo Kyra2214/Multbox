@@ -10,9 +10,9 @@
 - ZIP: não gerar; usuário determinou trabalho diretamente no GitHub.
 
 ## Progresso
-- Fase 0: 3 submódulos concluídos (auditoria inicial; baseline Android/dispositivos-alvo; arquitetura modular).
-- Próximo submódulo: Fase 0, documentar limitações do Android WebView.
-- Percentual geral: 3% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 0: 4 submódulos concluídos (auditoria inicial; baseline Android/dispositivos-alvo; arquitetura modular; limitações WebView).
+- Próximo submódulo: Fase 0, implementar prova técnica de isolamento por perfil/processo.
+- Percentual geral: 4% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
@@ -22,9 +22,10 @@
 - Registro inicial em `CHANGELOG.md`.
 - Definido baseline Android em `docs/ANDROID_BASELINE.md`: minSdk 28, compileSdk 36, targetSdk 36.
 - Definida arquitetura modular em `docs/ARCHITECTURE.md`.
+- Documentadas restrições WebView em `docs/WEBVIEW_LIMITATIONS.md`.
 
 ## Pendências de implementação
-- Documentar limitações do Android WebView.
+- Implementar prova técnica de isolamento por perfil/processo.
 - Documentar limitações reais do Android WebView e isolamento por processo/perfil.
 - Implementar fundação Android e módulos conforme ordem oficial.
 
