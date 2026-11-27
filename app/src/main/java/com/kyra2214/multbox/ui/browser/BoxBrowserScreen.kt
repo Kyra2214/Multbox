@@ -82,6 +82,7 @@ import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
 import com.kyra2214.multbox.ui.browser.ContextMetadataDialog
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 private data class PendingMediaPrompt(
     val request: PermissionRequest,
@@ -144,13 +145,25 @@ fun BoxBrowserScreen(
 
     LaunchedEffect(boxId) {
         loading = true
-        lifecycleManager.updateActiveLimit(
-            resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
-        )
-        profile = repository.findById(boxId)
-        snapshot = sessionManager.restoreSnapshot(boxId)
-        loading = false
-        if (profile != null && isForeground) lifecycleManager.activate(boxId)
+        try {
+            lifecycleManager.updateActiveLimit(
+                resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
+            )
+            profile = repository.findById(boxId)
+            snapshot = sessionManager.restoreSnapshot(boxId)
+            if (profile != null && isForeground) lifecycleManager.activate(boxId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            onError(
+                "Não foi possível restaurar a Box",
+                error.message ?: "Os dados da sessão não puderam ser carregados."
+            )
+            profile = null
+            snapshot = null
+        } finally {
+            loading = false
+        }
     }
 
     DisposableEffect(lifecycleOwner, boxId) {
