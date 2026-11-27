@@ -135,3 +135,10 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - A WebView é destruída ao suspender e recriada ao retornar, reutilizando o mesmo perfil AndroidX e o snapshot salvo.
 - Adicionada recuperação de estados ACTIVE obsoletos após reinício do processo.
 - Monitoramento de RAM e ajuste dinâmico do limite permanecem pendentes.
+
+### 2026-11-27 (ResourceManager)
+- Criado MemoryMonitor para memória total/disponível do sistema e heap do processo.
+- Criada BoxResourcePolicy: limite 1 por padrão; permite até 2 Boxes ativas somente com folga de memória e heap.
+- BoxResourceManager agora ajusta slots dinamicamente e suspende Boxes excedentes.
+- BrowserScreen reage a ON_STOP/ON_START, destrói e recria WebView, restaura snapshot e atualiza limite conforme memória.
+- Fase 5 de persistência e Multi-Box concluída.
