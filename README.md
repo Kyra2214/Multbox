@@ -357,15 +357,15 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 35% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 36% (estimativa de implementação; consultar `RESUME_SESSION.md`).
 
-**Implementado:** Fases 1–6 possuem fundação, BoxManager, BrowserEngine, perfis AndroidX Multi-Profile, persistência, lifecycle e associação de contas. A comprovação prática do isolamento e os fluxos Google permanecem na validação final.
+**Implementado:** Fases 1–6 possuem fundação, BoxManager, BrowserEngine, perfis AndroidX Multi-Profile, persistência, lifecycle e associação de contas. O dashboard agora detecta ausência de MULTI_PROFILE, mostra o provedor/versão e bloqueia Abrir para não compartilhar o perfil Default. A comprovação prática do isolamento e os fluxos Google permanecem na validação final.
 
 **Implementado:** Fases 7–8 possuem VeniceAdapter, probe DOM, extrator heurístico sob demanda, validador de completude, fallback de captura bruta e ContextEngine Markdown. O extrator ainda precisa ser comparado com o DOM real da Venice.
 
 **Implementado:** Fases 9–10 possuem importação/exportação/compartilhamento/versionamento Markdown, ProjectMemory/References, políticas de segurança, inventário de dados, diagnóstico e restauração explícita do banco com rollback.
 
-**Pendências antes da validação final:** prova real de isolamento entre Boxes; inspeção e ajuste do DOM Venice; validação do login Google; revisão final dos fluxos de recuperação.
+**Pendências de implementação:** avaliar necessidade real do fallback multi-processo; completar requisitos de código independentes ainda pendentes. **Pendências da validação final:** prova real de isolamento entre Boxes; inspeção e ajuste do DOM Venice; validação do login Google; revisão final dos fluxos de recuperação.
 
 **Próxima etapa:** concluir os itens de implementação ainda pendentes no Roadmap. A Fase 11 (testes, build e APK) só será executada depois da conclusão de toda a implementação. A Fase 12 permanece expansão futura após estabilização do MVP.
 
