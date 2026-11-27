@@ -40,6 +40,7 @@ fun BoxWebViewHost(
     onMediaPermissionRequest: (PermissionRequest) -> Unit,
     onGeolocationRequest: (String, GeolocationPermissions.Callback) -> Unit,
     onFileChooserRequest: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
+    onExternalNavigation: (String) -> Unit,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -48,6 +49,7 @@ fun BoxWebViewHost(
     val latestOnMediaPermissionRequest by rememberUpdatedState(onMediaPermissionRequest)
     val latestOnGeolocationRequest by rememberUpdatedState(onGeolocationRequest)
     val latestOnFileChooserRequest by rememberUpdatedState(onFileChooserRequest)
+    val latestOnExternalNavigation by rememberUpdatedState(onExternalNavigation)
     var webView by remember(boxId) { mutableStateOf<WebView?>(null) }
     var creationError by remember(boxId) { mutableStateOf<String?>(null) }
 
@@ -62,6 +64,17 @@ fun BoxWebViewHost(
                 settings.safeBrowsingEnabled = true
 
                 webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest?
+                    ): Boolean {
+                        val uri = request?.url ?: return false
+                        val scheme = uri.scheme?.lowercase()
+                        if (scheme == "http" || scheme == "https") return false
+                        latestOnExternalNavigation(uri.toString())
+                        return true
+                    }
+
                     override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                         if (view != null) controller.onPageStarted(view, url)
                     }
