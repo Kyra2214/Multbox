@@ -11,7 +11,7 @@
 ## Implementado
 - Fundação Android Kotlin/Compose, Room, BoxManager, CRUD, clonagem segura.
 - BrowserEngine, navegação, permissões, tratamento TLS e navegação externa.
-- AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva.
+- AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva respeitando a exclusão assíncrona documentada.
 - Capability guard no dashboard e no workspace: identifica o provedor WebView, informa pacote/versão e bloqueia abertura quando MULTI_PROFILE não existe, inclusive em rota restaurada, sem cair no perfil Default.
 - SessionManager, snapshots, seleção persistente, suspensão/retomada e gestão dinâmica de recursos.
 - ProviderRegistry, VeniceAdapter e GenericWebAdapter.
