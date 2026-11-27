@@ -175,13 +175,23 @@ fun BoxBrowserScreen(
                 }
                 Lifecycle.Event.ON_START -> {
                     scope.launch {
-                        lifecycleManager.updateActiveLimit(
-                            resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
-                        )
-                        sessionManager.awaitPendingSave(boxId)
-                        snapshot = sessionManager.restoreSnapshot(boxId)
-                        isForeground = true
-                        lifecycleManager.activate(boxId)
+                        try {
+                            lifecycleManager.updateActiveLimit(
+                                resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
+                            )
+                            sessionManager.awaitPendingSave(boxId)
+                            snapshot = sessionManager.restoreSnapshot(boxId)
+                            isForeground = true
+                            lifecycleManager.activate(boxId)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            onError(
+                                "Não foi possível retomar a Box",
+                                error.message ?: "A sessão não pôde ser restaurada."
+                            )
+                            isForeground = false
+                        }
                     }
                 }
                 else -> Unit
