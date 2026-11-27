@@ -3,14 +3,14 @@
 ## Estado geral
 - Repositório: https://github.com/Kyra2214/Multbox
 - Branch: main
-- Último commit: 4268364f0a2b0650c34bc1d3333de72845919a4e
+- Último commit: 0a7162286a7d6fb4dbf3066092e87f3ff25e6c9e
 - Progresso estimado: 37%
 - ZIP: não gerar; o usuário determinou trabalho diretamente no GitHub.
 - Testes/builds/validações: não executados; ficam para a fase final.
 
 ## Implementado
 - Fundação Android Kotlin/Compose, Room, BoxManager, CRUD, clonagem segura.
-- BrowserEngine, navegação, permissões, tratamento TLS e navegação externa.
+- BrowserEngine, navegação, permissões, tratamento TLS, navegação externa e downloads HTTPS confirmados pelo usuário com destino SAF e cookies do perfil.
 - AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva respeitando a exclusão assíncrona documentada e o retorno booleano de aceitação.
 - Ações destrutivas: excluir, redefinir e desconectar recusam perfil ACTIVE; a redefinição é preparada antes de remover os dados antigos.
 - Capability guard no dashboard e no workspace: identifica o provedor WebView, informa pacote/versão e bloqueia abertura quando MULTI_PROFILE não existe, inclusive em rota restaurada, sem cair no perfil Default.
@@ -21,7 +21,7 @@
 - ContextEngine, captura manual sob demanda, prévia e composição Markdown.
 - Importação/exportação/compartilhamento/versionamento, ProjectMemory e ProjectReferences.
 - DatabaseHealthMonitor, exportação diagnóstica e restauração explícita com rollback.
-- Documentação de arquitetura, isolamento, segurança, contexto, Venice, memória e recuperação.
+- Documentação de arquitetura, isolamento, downloads, segurança, contexto, Venice, memória e recuperação.
 
 ## Pendências de implementação
 1. Fase 4: prova técnica completa de isolamento; fallback multi-processo/sufixo só deve ser implementado se a compatibilidade observada exigir.
@@ -33,6 +33,11 @@
 
 ## Correção desta continuação
 - `WebViewProfileDataCleaner` agora só retorna sucesso se `ProfileStore.deleteProfile()` retornar `true`; `false` não permite apagar os metadados da Box como se a limpeza tivesse ocorrido.
+
+## Implementação desta continuação
+- Criados WebDownloadRequest e WebDownloadClient; downloads iniciados pela página exigem confirmação e destino escolhido pelo usuário.
+- O download usa cookies do perfil da Box, reconsulta cookies em cada redirecionamento HTTPS, limita saltos e evita encaminhar Cookie entre hosts.
+- Adicionada documentação docs/DOWNLOADS.md e checklist correspondente à Fase 3.
 
 ## Correções desta continuação
 - `WebViewProfileDataCleaner` só confirma exclusão quando `ProfileStore.deleteProfile()` retorna `true`.
