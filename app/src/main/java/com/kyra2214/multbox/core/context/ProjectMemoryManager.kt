@@ -56,7 +56,22 @@ class ProjectMemoryManager(
     suspend fun restoreFromMarkdown(
         markdown: String,
         defaultProjectName: String
-    ): ProjectMemory = save(ContextMarkdownParser.parse(markdown, defaultProjectName))
+    ): ProjectMemory {
+        val parsed = ContextMarkdownParser.parse(markdown, defaultProjectName)
+        val existing = load(parsed.projectName)
+        val merged = parsed.copy(
+            objective = parsed.objective ?: existing?.objective,
+            instructions = parsed.instructions.ifEmpty { existing?.instructions.orEmpty() },
+            decisions = parsed.decisions.ifEmpty { existing?.decisions.orEmpty() },
+            progress = parsed.progress.ifEmpty { existing?.progress.orEmpty() },
+            pendingTasks = parsed.pendingTasks.ifEmpty { existing?.pendingTasks.orEmpty() },
+            problems = parsed.problems.ifEmpty { existing?.problems.orEmpty() },
+            attempts = parsed.attempts.ifEmpty { existing?.attempts.orEmpty() },
+            nextTask = parsed.nextTask ?: existing?.nextTask,
+            uncertainties = parsed.uncertainties.ifEmpty { existing?.uncertainties.orEmpty() }
+        )
+        return save(merged)
+    }
 
     fun projectKey(projectName: String): String =
         projectName.trim().lowercase().replace(Regex("\\s+"), " ")
