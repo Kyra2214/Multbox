@@ -18,9 +18,10 @@
 - Fase 3: concluída (WebView, navegação, erros, permissões, handoff externo e política de compatibilidade por perfil).
 - Fase 4: implementação de perfis, acesso a armazenamento e limpeza seletiva concluída; comprovação cruzada pendente para validação final. Fallback de processos permanece condicional à ausência de MULTI_PROFILE em provedores alvo.
 - Fase 5: concluída (persistência, snapshots, seleção, suspensão/retomada, recuperação e política de memória).
-- Fase 6: associação por Box, login manual, status e desconexão implementados; testes Google e isolamento cruzado ficam na validação final.
-- Próximo submódulo: Fase 7, ProviderRegistry e VeniceAdapter.
-- Percentual geral: 25% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 6: implementada; testes Google e isolamento cruzado na validação final.
+- Fase 7: fundação do ProviderRegistry e VeniceAdapter implementada.
+- Próximo submódulo: mapear interface Venice e requisitos do extrator sob demanda.
+- Percentual geral: 26% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
