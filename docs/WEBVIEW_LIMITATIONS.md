@@ -4,6 +4,12 @@
 
 Este documento registra restrições conhecidas que afetam o requisito central do Multbox: cada Box deve manter dados web separados. Ele não declara isolamento comprovado; a comprovação permanece na lista de validação final.
 
+## API AndroidX WebKit Multi-Profile
+
+AndroidX WebKit oferece uma API Multi-Profile desde a versão 1.9.0. Ela permite associar WebViews a perfis nomeados distintos no mesmo processo, desde que o provedor WebView instalado suporte `WebViewFeature.MULTI_PROFILE`. `ProfileStore` cria/recupera e exclui perfis; `WebViewCompat.setProfile()` deve ser chamado antes de qualquer operação na WebView, exceto anexá-la à hierarquia de views. Os perfis expõem CookieManager, WebStorage, permissões de geolocalização e ServiceWorkerController específicos.
+
+O suporte é uma capacidade do provedor WebView e deve ser consultado em runtime. Não presumir suporte somente pela versão Android. A API será a primeira opção do Multbox; a cobertura de IndexedDB, Cache Storage, Service Workers, permissões e persistência precisa ser validada em dispositivos alvo.
+
 ## Diretório de dados é por processo
 
 A API oficial `WebView.setDataDirectorySuffix(String)`:
@@ -14,7 +20,7 @@ A API oficial `WebView.setDataDirectorySuffix(String)`:
 - Exige sufixo distinto para cada processo que utilize WebView.
 - Não permite que o mesmo processo alterne o sufixo entre Boxes após inicializar WebView.
 
-Consequência: múltiplas instâncias de WebView dentro do mesmo processo não equivalem a perfis independentes. Uma Box isolada precisa de um processo/diretório próprio ou de uma API de perfis oficial que ofereça isolamento equivalente.
+Consequência: múltiplas instâncias comuns de WebView no mesmo processo não equivalem a perfis independentes. A primeira opção será a API oficial Multi-Profile. Se o provedor não a suportar, uma Box isolada exigirá processo/diretório próprio ou o recurso de criação de Boxes isoladas deverá ser bloqueado com mensagem clara.
 
 ## Processos Android e alocação
 
@@ -41,13 +47,13 @@ Atributos `android:process` de componentes são definidos no manifesto do aplica
 
 ## Decisões de arquitetura decorrentes
 
-1. Usar processos WebView isolados, não apenas WebViews múltiplas no processo principal.
-2. Definir a identidade da Box antes de iniciar seu worker.
-3. Aplicar um sufixo determinístico e exclusivo para a Box atribuída ao worker.
-4. Garantir que o processo principal e processos sem navegação não inicializem WebView.
-5. Manter um pool finito de workers; número máximo simultâneo será definido depois de considerar consumo de memória.
+1. Preferir AndroidX WebKit Multi-Profile quando suportado pelo provedor.
+2. Consultar `MULTI_PROFILE` em runtime antes de criar uma Box isolada.
+3. Associar o perfil à WebView antes de configurar, navegar ou executar JavaScript.
+4. Manter fallback por processos isolados como estratégia secundária, não como requisito do caminho principal.
+5. No fallback, aplicar sufixo determinístico por processo antes de qualquer inicialização WebView e manter pool finito de workers.
 6. Persistir snapshots e metadados no processo principal/Room.
-7. Tratar suspensão como liberação do worker, mantendo os dados do perfil no armazenamento.
+7. Tratar suspensão como liberação da WebView, mantendo dados do perfil no armazenamento.
 8. Não prometer isolamento absoluto antes da validação cruzada de todas as APIs de armazenamento.
 
 ## Fontes oficiais
