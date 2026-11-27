@@ -106,7 +106,7 @@ fun BoxBrowserScreen(
         profile = repository.findById(boxId)
         snapshot = sessionManager.restoreSnapshot(boxId)
         loading = false
-        if (profile != null) lifecycleManager.activate(boxId)
+        if (profile != null && isForeground) lifecycleManager.activate(boxId)
     }
 
     DisposableEffect(lifecycleOwner, boxId) {
