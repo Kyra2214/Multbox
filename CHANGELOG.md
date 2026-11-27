@@ -100,3 +100,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Removidos component/package explícitos de Intent URI e validado fallback HTTP/HTTPS.
 - Links externos originados em páginas exigem gesto do usuário e são restritos ao frame principal.
 - Adicionado comando manual Abrir externo para entregar a página atual ao navegador do sistema.
+
+### 2026-11-27 (compatibilidade de sites)
+- Criado `WebViewCompatibilityConfigurator` com política de JavaScript, DOM Storage, Safe Browsing, mixed content, pop-ups, mídia, zoom e cache.
+- Política de cookies aplicada pelo CookieManager do perfil AndroidX, sem usar o CookieManager global Default; cookies de terceiros bloqueados por padrão.
+- Atualizado o desenho de isolamento com a política de compatibilidade por perfil.
+- Fase 3 concluída; a Fase 4 começa com armazenamento e isolamento real.
