@@ -11,10 +11,12 @@
 
 ## Progresso
 - Fase 0: itens documentais concluídos; protótipo de isolamento implementado, validação prática pendente para etapa final.
-- Fase 1: projeto, Gradle/dependências e Activity/navegação implementados; tratamento global de erros parcialmente implementado.
-- Submódulo atual: Fase 1, finalizar tratamento global de erros e consolidar componentes de UI.
-- Próximo submódulo após isso: Fase 2, BoxProfile e estados.
-- Percentual geral: 8% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 1: concluída.
+- Fase 2: BoxProfile e estados implementados.
+- Fase 1: concluída (fundação Android, Gradle, Compose, navegação, tema e tratamento global de erros).
+- Fase 2: primeiro submódulo concluído (BoxProfile e estados).
+- Próximo submódulo: Fase 2, RoomDatabase e BoxRepository.
+- Percentual geral: 9% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
@@ -25,8 +27,9 @@
 - Definido baseline Android em `docs/ANDROID_BASELINE.md`: minSdk 28, compileSdk 37, targetSdk 36.
 - Criado projeto Android e catálogo de versões.
 - Criada Activity Compose com NavHost.
-- Criados tema e painel de erro inicial.
+- Criados tema, painel de erro e AppErrorController com Snackbar global.
 - Integrado WebViewProfileFactory ao módulo app.
+- Criados BoxProfile e BoxLifecycleState.
 - Wrapper Gradle binário ainda não adicionado.
 - Definida arquitetura modular em `docs/ARCHITECTURE.md`.
 - Documentadas restrições WebView em `docs/WEBVIEW_LIMITATIONS.md`.
