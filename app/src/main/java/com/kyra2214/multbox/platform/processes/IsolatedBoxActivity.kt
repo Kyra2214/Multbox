@@ -333,7 +333,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         )
     }
 
-    private class IsolatedClient(
+    private inner class IsolatedClient(
         private val onFatal: (String) -> Unit,
         private val onGoogleAuth: (String) -> Unit,
         private val onExternal: (String) -> Unit,
