@@ -16,14 +16,14 @@ class WebViewProfileFactory(
     private val context: Context
 ) {
     @MainThread
-    fun createForBox(boxId: String): WebView {
+    fun createForBox(boxId: String, generation: Int = 0): WebView {
         require(boxId.isNotBlank()) { "boxId must not be blank" }
 
         check(WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             "The installed Android System WebView does not support MULTI_PROFILE."
         }
 
-        val profileName = BoxWebProfileIdentity.profileName(boxId)
+        val profileName = BoxWebProfileIdentity.profileName(boxId, generation)
 
         val webView = WebView(context)
         try {
