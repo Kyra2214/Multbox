@@ -4,6 +4,7 @@ import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.ProfileCleanupResult
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.core.session.SessionRepository
 
 sealed interface ResetBoxStorageResult {
     data object Reset : ResetBoxStorageResult
@@ -14,7 +15,8 @@ sealed interface ResetBoxStorageResult {
 
 class ResetBoxStorageUseCase(
     private val repository: BoxRepository,
-    private val profileDataCleaner: BoxProfileDataCleaner
+    private val profileDataCleaner: BoxProfileDataCleaner,
+    private val sessionRepository: SessionRepository
 ) {
     suspend operator fun invoke(
         id: String,
@@ -34,6 +36,7 @@ class ResetBoxStorageUseCase(
         return try {
             val reset = current.resetProfile()
             repository.update(reset)
+            sessionRepository.deleteSnapshot(id)
             ResetBoxStorageResult.Reset
         } catch (error: IllegalArgumentException) {
             ResetBoxStorageResult.Failed(error.message ?: "Não foi possível redefinir o perfil.")
