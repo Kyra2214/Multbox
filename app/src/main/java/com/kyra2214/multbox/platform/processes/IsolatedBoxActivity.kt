@@ -143,6 +143,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         features?.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
