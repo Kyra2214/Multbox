@@ -34,6 +34,11 @@ import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionRepository
+import com.kyra2214.multbox.core.identity.IdentityManager
+import com.kyra2214.multbox.core.identity.AccountSessionStatus
+import com.kyra2214.multbox.core.identity.AccountAssociationRepository
+import com.kyra2214.multbox.core.identity.DisconnectAccountResult
+import com.kyra2214.multbox.core.identity.DisconnectAccountUseCase
 import com.kyra2214.multbox.core.box.usecase.CreateBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.CloneBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxResult
@@ -51,6 +56,8 @@ fun BoxDashboardScreen(
     profileDataCleaner: BoxProfileDataCleaner,
     selectedBoxStore: SelectedBoxStore,
     sessionRepository: SessionRepository,
+    accountRepository: AccountAssociationRepository,
+    identityManager: IdentityManager,
     onError: (String, String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -72,6 +79,9 @@ fun BoxDashboardScreen(
     val deleteBox = remember(repository, profileDataCleaner, sessionRepository) {
         DeleteBoxUseCase(repository, profileDataCleaner, sessionRepository)
     }
+    val disconnectAccount = remember(repository, accountRepository, sessionRepository, profileDataCleaner) {
+        DisconnectAccountUseCase(repository, accountRepository, sessionRepository, profileDataCleaner)
+    }
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var createName by remember { mutableStateOf("") }
@@ -79,6 +89,8 @@ fun BoxDashboardScreen(
     var renameValue by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<BoxProfile?>(null) }
     var resetTarget by remember { mutableStateOf<BoxProfile?>(null) }
+    var accountTarget by remember { mutableStateOf<BoxProfile?>(null) }
+    var disconnectTarget by remember { mutableStateOf<BoxProfile?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (profiles.isEmpty()) {
@@ -104,6 +116,7 @@ fun BoxDashboardScreen(
                 items(profiles, key = BoxProfile::id) { profile ->
                     BoxProfileCard(
                         profile = profile,
+                        identityManager = identityManager,
                         selected = profile.id == selectedBoxId,
                         onSelect = {
                             scope.launch {
@@ -135,6 +148,7 @@ fun BoxDashboardScreen(
                             }
                         },
                         onResetStorage = { resetTarget = profile },
+                        onAccount = { accountTarget = profile },
                         onDelete = { deleteTarget = profile }
                     )
                 }
@@ -234,6 +248,55 @@ fun BoxDashboardScreen(
         )
     }
 
+    accountTarget?.let { target ->
+        BoxAccountDialog(
+            boxId = target.id,
+            boxName = target.displayName,
+            identityManager = identityManager,
+            onDismiss = { accountTarget = null },
+            onDisconnect = {
+                disconnectTarget = target
+                accountTarget = null
+            },
+            onError = onError
+        )
+    }
+
+    disconnectTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { disconnectTarget = null },
+            title = { Text("Desconectar conta da Venice?") },
+            text = {
+                Text("O Multbox apagará os cookies, logins e dados web desta Box e removerá a associação da conta. O nome e as configurações da Box serão mantidos.")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    scope.launch {
+                        when (val result = disconnectAccount(
+                            boxId = target.id,
+                            providerKey = "venice",
+                            confirmed = true
+                        )) {
+                            DisconnectAccountResult.Disconnected -> disconnectTarget = null
+                            DisconnectAccountResult.Cancelled -> disconnectTarget = null
+                            DisconnectAccountResult.NotFound -> {
+                                onError("Conta não encontrada", "Não existe uma associação para esta Box.")
+                                disconnectTarget = null
+                            }
+                            is DisconnectAccountResult.Failed -> {
+                                onError("Não foi possível desconectar", result.reason)
+                                disconnectTarget = null
+                            }
+                        }
+                    }
+                }) { Text("Desconectar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { disconnectTarget = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
     resetTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { resetTarget = null },
@@ -315,14 +378,19 @@ fun BoxDashboardScreen(
 @Composable
 private fun BoxProfileCard(
     profile: BoxProfile,
+    identityManager: IdentityManager,
     selected: Boolean,
     onSelect: () -> Unit,
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onClone: () -> Unit,
     onResetStorage: () -> Unit,
+    onAccount: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val accounts by identityManager.observeForBox(profile.id).collectAsState(initial = emptyList())
+    val veniceAccount = accounts.firstOrNull { it.providerKey == "venice" }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -354,6 +422,19 @@ private fun BoxProfileCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                text = veniceAccount?.let { account ->
+                    val status = when (account.sessionStatus) {
+                        AccountSessionStatus.CONNECTED -> "conectada"
+                        AccountSessionStatus.EXPIRED -> "expirada"
+                        AccountSessionStatus.DISCONNECTED -> "desconectada"
+                        AccountSessionStatus.UNKNOWN -> "não verificada"
+                    }
+                    "Venice: ${account.displayLabel ?: "conta vinculada"} · $status"
+                } ?: "Venice: nenhuma conta associada",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onOpen) {
                     Text("Abrir")
@@ -366,6 +447,9 @@ private fun BoxProfileCard(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onAccount) {
+                    Text("Conta")
+                }
                 OutlinedButton(onClick = onClone) {
                     Text("Clonar")
                 }
