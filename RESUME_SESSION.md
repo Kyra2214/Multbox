@@ -120,3 +120,5 @@
 - Corrigido o modo de entrada do teclado: `adjustResize` declarado na Activity principal e nas quatro Activities worker, para evitar deslocamento instável da janela ao digitar no WebView.
 - Navegador principal: botão `Boxes` abre seletor com as Boxes existentes e permite alternar diretamente para outra sem voltar ao dashboard. A Box atual fica identificada e desabilitada no seletor.
 - Não foram executados testes, builds ou validações. O ajuste visual do teclado e a troca entre perfis precisam ser confirmados no aparelho na validação final.
+
+- Integração concluída da alternância rápida no fallback multi-processo: botão "Trocar Box" nas Activities worker, listagem via Binder autenticado por PID/slot/Box e abertura direta do worker correspondente com restauração da URL/rolagem. A Box atual só é encerrada após confirmação de que a Activity de destino foi iniciada.
