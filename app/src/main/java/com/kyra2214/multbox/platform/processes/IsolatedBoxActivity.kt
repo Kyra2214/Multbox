@@ -304,8 +304,8 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         val finishing = isFinishing
         val hadWebView = webView != null
         webView?.let {
-            (it.parent as? ViewGroup)?.removeView(it)
-            it.destroy()
+            runCatching { (it.parent as? ViewGroup)?.removeView(it) }
+            runCatching { it.destroy() }
         }
         webView = null
         contextCapture?.destroy()
