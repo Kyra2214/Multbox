@@ -160,6 +160,7 @@ fun BoxBrowserScreen(
             lifecycleManager.updateActiveLimit(
                 resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
             )
+            sessionManager.awaitPendingSave(boxId)
             profile = repository.findById(boxId)
             snapshot = sessionManager.restoreSnapshot(boxId)
             if (profile != null && isForeground) lifecycleManager.activate(boxId)
