@@ -19,3 +19,7 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 ### 2026-11-27 (continuação)
 - Definida arquitetura Gradle multi-módulo, responsabilidades e regras de dependência em `docs/ARCHITECTURE.md`.
 - Registrada separação entre domínio, features, dados, plataforma WebView e adaptadores de provedores.
+
+### 2026-11-27 (continuação)
+- Documentadas limitações de diretório de dados por processo, inicialização WebView e pool finito de workers em `docs/WEBVIEW_LIMITATIONS.md`.
+- Mantida como pendente a prova técnica de isolamento; não foi declarada comprovação sem código e validação.
