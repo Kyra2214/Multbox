@@ -17,6 +17,7 @@
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -26,6 +27,7 @@
         </activity>
         <activity
             android:name=".platform.processes.IsolatedBoxActivity0"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_0"
@@ -34,6 +36,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode" />
         <activity
             android:name=".platform.processes.IsolatedBoxActivity1"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_1"
@@ -42,6 +45,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode" />
         <activity
             android:name=".platform.processes.IsolatedBoxActivity2"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_2"
@@ -50,6 +54,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode" />
         <activity
             android:name=".platform.processes.IsolatedBoxActivity3"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_3"
