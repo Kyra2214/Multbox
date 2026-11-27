@@ -20,9 +20,10 @@
 - Fase 5: concluída (persistência, snapshots, seleção, suspensão/retomada, recuperação e política de memória).
 - Fase 6: implementada; testes Google e isolamento cruzado na validação final.
 - Fase 7: fundação implementada; inspeção real dos seletores Venice pendente.
-- Fase 8: ContextEngine e captura manual Markdown implementados; extração estruturada por papel pendente.
-- Próximo submódulo: Fase 9, copiar/exportar/importar Markdown.
-- Percentual geral: 28% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 8: ContextEngine/captura manual implementados; extração estruturada por papel pendente.
+- Fase 9: copiar, exportar/compartilhar, importar, pré-visualizar, associar e versionar Markdown implementados.
+- Próximo submódulo: Fase 10, revisão de segurança e robustez.
+- Percentual geral: 29% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
