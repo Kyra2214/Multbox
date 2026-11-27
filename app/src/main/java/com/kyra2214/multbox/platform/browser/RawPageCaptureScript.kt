@@ -20,7 +20,8 @@ object RawPageCaptureScript {
           ]);
           const tick = String.fromCharCode(96);
           const fence = tick.repeat(3);
-          const text = (value) => (value || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
+          const normalizeInline = (value) => (value || '').split(String.fromCharCode(160)).join(' ').replace(new RegExp('[ ' + String.fromCharCode(9) + ']+', 'g'), ' ');
+          const text = (value) => normalizeInline(value).trim();
 
           function render(node) {
             if (node.nodeType === Node.TEXT_NODE) return normalizeInline(node.nodeValue);
@@ -69,8 +70,13 @@ object RawPageCaptureScript {
             if (tag === 'BLOCKQUOTE') {
               return '\n\n' + value.split('\n').map((line) => '> ' + line).join('\n') + '\n\n';
             }
-            if (tag === 'LI') return '\n- ' + value;
-            if (tag === 'UL' || tag === 'OL') return '\n' + value + '\n';
+            if (tag === 'LI') return value;
+            if (tag === 'UL') {
+              return '\n' + Array.from(element.children).map((item) => '- ' + render(item).trim()).join('\n') + '\n';
+            }
+            if (tag === 'OL') {
+              return '\n' + Array.from(element.children).map((item, index) => (index + 1) + '. ' + render(item).trim()).join('\n') + '\n';
+            }
             if (tag === 'TH' || tag === 'TD') return value.replace(/\|/g, '\\|');
             if (tag === 'TR') {
               const cells = Array.from(element.children).map((cell) => render(cell).trim());
