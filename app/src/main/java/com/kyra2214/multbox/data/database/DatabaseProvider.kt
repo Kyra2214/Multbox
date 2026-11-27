@@ -44,6 +44,20 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS context_documents (id TEXT NOT NULL PRIMARY KEY, boxId TEXT NOT NULL, providerKey TEXT NOT NULL, projectName TEXT NOT NULL, title TEXT NOT NULL, sourceUrl TEXT NOT NULL, markdown TEXT NOT NULL, version INTEGER NOT NULL, createdAtEpochMillis INTEGER NOT NULL)"
+            )
+            database.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_context_documents_boxId_projectName_version ON context_documents(boxId, projectName, version)"
+            )
+            database.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_context_documents_boxId_createdAtEpochMillis ON context_documents(boxId, createdAtEpochMillis)"
+            )
+        }
+    }
+
     @Volatile
     private var instance: MultboxDatabase? = null
 
@@ -54,7 +68,7 @@ object DatabaseProvider {
                 MultboxDatabase::class.java,
                 "multbox.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
                 .also { database ->
                     instance = database
