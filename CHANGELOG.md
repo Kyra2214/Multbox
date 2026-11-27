@@ -187,3 +187,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criado DatabaseHealthMonitor com PRAGMA integrity_check; banco corrompido/indisponível não é apagado ou recriado automaticamente.
 - Criados docs/DATA_INVENTORY.md e docs/RECOVERY.md; SECURITY_AND_PRIVACY.md atualizado.
 - Recuperação/restauração efetiva de banco corrompido continua pendente e registrada.
+
+### 2026-11-27 (diagnóstico do banco)
+- Criado DatabaseRecoveryArchive para exportar banco SQLite e sidecars presentes em ZIP.
+- A exportação é iniciada pelo usuário na tela de recuperação; o Room é fechado antes da cópia e o banco original não é apagado ou substituído.
+- O ZIP é diagnóstico, não reparo. Restauração/reparo de banco corrompido permanece pendente.
