@@ -22,9 +22,9 @@
 - Fase 7: fundação implementada; inspeção real dos seletores Venice pendente.
 - Fase 8: ContextEngine/captura manual implementados; extração estruturada por papel pendente.
 - Fase 9: copiar, exportar/compartilhar, importar, pré-visualizar, associar e versionar Markdown implementados.
-- Fase 10: políticas WebView/TLS/navegação, limpeza, inventário e detecção não destrutiva de integridade implementados. Recuperação efetiva de banco corrompido pendente.
+- Fase 10: políticas WebView/TLS/navegação, limpeza, inventário e detecção não destrutiva de integridade e exportação de diagnóstico do banco implementadas. Reparo/restauração de banco corrompido pendente.
 - Próxima fase: Fase 11, testes integrados acumulados; não executar até concluir implementação do Roadmap.
-- Percentual geral: 30% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Percentual geral: 31% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
