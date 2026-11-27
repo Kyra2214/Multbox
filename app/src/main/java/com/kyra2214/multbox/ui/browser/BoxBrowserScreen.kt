@@ -128,8 +128,10 @@ fun BoxBrowserScreen(
     identityManager: IdentityManager,
     preferencesStore: PreferencesStore,
     onError: (String, String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSwitchBox: (String) -> Unit
 ) {
+    val availableBoxes by repository.observeAll().collectAsState(initial = emptyList())
     var profile by remember(boxId) { mutableStateOf<BoxProfile?>(null) }
     var snapshot by remember(boxId) { mutableStateOf<BoxSessionSnapshot?>(null) }
     var loading by remember(boxId) { mutableStateOf(true) }
@@ -266,6 +268,8 @@ fun BoxBrowserScreen(
             identityManager = identityManager,
             preferencesStore = preferencesStore,
             isForeground = isForeground,
+            availableBoxes = availableBoxes,
+            onSwitchBox = onSwitchBox,
             onError = onError,
             modifier = modifier
         )
@@ -285,6 +289,8 @@ private fun BrowserWorkspace(
     identityManager: IdentityManager,
     preferencesStore: PreferencesStore,
     isForeground: Boolean,
+    availableBoxes: List<BoxProfile>,
+    onSwitchBox: (String) -> Unit,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -303,6 +309,7 @@ private fun BrowserWorkspace(
     var address by remember(profile.id) {
         mutableStateOf(snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl.orEmpty())
     }
+    var showBoxSwitcher by remember(profile.id) { mutableStateOf(false) }
     var mediaPrompt by remember(profile.id) { mutableStateOf<PendingMediaPrompt?>(null) }
     var locationPrompt by remember(profile.id) { mutableStateOf<PendingLocationPrompt?>(null) }
     var filePrompt by remember(profile.id) { mutableStateOf<PendingFileChooser?>(null) }
@@ -596,6 +603,7 @@ private fun BrowserWorkspace(
                 keyboardActions = KeyboardActions(onGo = { navigate() })
             )
             Button(onClick = { navigate() }) { Text("Ir") }
+            TextButton(onClick = { showBoxSwitcher = true }) { Text("Boxes") }
         }
 
         Row(
@@ -738,6 +746,44 @@ private fun BrowserWorkspace(
             onGoogleAuthDetected = { googleAuthUrl = it },
             onError = onError,
             modifier = Modifier.weight(1f)
+        )
+    }
+
+    if (showBoxSwitcher) {
+        AlertDialog(
+            onDismissRequest = { showBoxSwitcher = false },
+            title = { Text("Trocar de Box") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    availableBoxes.forEach { box ->
+                        TextButton(
+                            onClick = {
+                                showBoxSwitcher = false
+                                if (box.id != profile.id) onSwitchBox(box.id)
+                            },
+                            enabled = box.id != profile.id,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (box.id == profile.id) "${box.displayName} · atual"
+                                else "${box.displayName} · ${box.providerKey}"
+                            )
+                        }
+                    }
+                    if (availableBoxes.isEmpty()) {
+                        Text("Nenhuma outra Box foi encontrada.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBoxSwitcher = false }) { Text("Fechar") }
+            }
         )
     }
 
