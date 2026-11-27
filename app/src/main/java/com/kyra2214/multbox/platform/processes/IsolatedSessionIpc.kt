@@ -138,14 +138,14 @@ class IsolatedSessionService : Service() {
         val allocator = WorkerSlotAllocator(SharedPreferencesWorkerSlotStore(applicationContext))
         if (allocator.slotOf(currentBoxId) != sender) return null
         val target = database.boxDao().findByIdForWorkerIpc(targetBoxId) ?: return null
-        val slot = when (val allocation = runCatching { allocator.allocate(target.id) }.getOrNull()) {
-            is com.kyra2214.multbox.core.isolation.SlotAllocation.Assigned -> allocation.slot
-            else -> return null
-        }
         val snapshot = database.sessionDao().findByBoxIdForWorkerIpc(target.id)
         val url = snapshot?.lastUrl?.takeIf { IsolatedBoxActivity.isSafeHttpsUrl(it) }
             ?: target.startUrl?.takeIf { IsolatedBoxActivity.isSafeHttpsUrl(it) }
             ?: return null
+        val slot = when (val allocation = runCatching { allocator.allocate(target.id) }.getOrNull()) {
+            is com.kyra2214.multbox.core.isolation.SlotAllocation.Assigned -> allocation.slot
+            else -> return null
+        }
         return WorkerBoxLaunchTarget(
             slotIndex = slot.index,
             id = target.id,
