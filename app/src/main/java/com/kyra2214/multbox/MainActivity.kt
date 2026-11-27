@@ -15,14 +15,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.kyra2214.multbox.core.error.AppErrorController
 import com.kyra2214.multbox.core.box.usecase.SelectedBoxStore
 import com.kyra2214.multbox.data.database.DatabaseProvider
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
 import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
+import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
 import com.kyra2214.multbox.ui.theme.MultboxTheme
 
@@ -76,6 +79,18 @@ private fun MultboxNavigation() {
                     repository = repository,
                     profileDataCleaner = profileDataCleaner,
                     selectedBoxStore = selectedBoxStore,
+                    onError = errorController::report,
+                    onOpen = { boxId -> navController.navigate("box/$boxId") }
+                )
+            }
+            composable(
+                route = "box/{boxId}",
+                arguments = listOf(navArgument("boxId") { type = NavType.StringType })
+            ) { entry ->
+                val boxId = entry.arguments?.getString("boxId").orEmpty()
+                BoxBrowserScreen(
+                    boxId = boxId,
+                    repository = repository,
                     onError = errorController::report
                 )
             }
