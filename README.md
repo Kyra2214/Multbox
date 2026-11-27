@@ -172,11 +172,11 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [x] Criar projeto Kotlin/Android.
 - [x] Configurar Gradle e dependências essenciais.
 - [x] Criar Activity principal e navegação Compose.
-- [ ] Finalizar tratamento global de erros e consolidar componentes de UI (tema e painel de erro inicial já criados).
+- [x] Criar tema, componentes e tratamento global de erros.
 **Entrega:** aplicativo inicial compilável.
 
 ### Fase 2 — BoxManager
-- [ ] Criar BoxProfile e estados.
+- [x] Criar BoxProfile e estados.
 - [ ] Criar banco Room e BoxRepository.
 - [ ] Criar Dashboard de Boxes.
 - [ ] Criar, renomear, selecionar e excluir com confirmação.
@@ -346,11 +346,11 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 8% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 9% (consultar `RESUME_SESSION.md`).
 
 **Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
-**Concluído na Fase 1:** projeto Android inicial, configuração Gradle/dependências e Activity com navegação Compose. **Em andamento:** tratamento global de erros. A prova prática de isolamento permanece pendente de validação final.
+**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile e estados já foram implementados. **Próximo submódulo:** RoomDatabase e BoxRepository. A prova prática de isolamento permanece pendente de validação final.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
