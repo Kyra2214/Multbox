@@ -8,6 +8,7 @@ import com.kyra2214.multbox.core.session.SessionRepository
 import com.kyra2214.multbox.core.identity.AccountAssociationRepository
 import com.kyra2214.multbox.core.identity.AccountSessionStatus
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
 
 sealed interface ResetBoxStorageResult {
     data object Reset : ResetBoxStorageResult
@@ -50,7 +51,9 @@ class ResetBoxStorageUseCase(
                 )
             }
             ResetBoxStorageResult.Reset
-        } catch (error: IllegalArgumentException) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
             ResetBoxStorageResult.Failed(error.message ?: "Não foi possível redefinir o perfil.")
         }
     }
