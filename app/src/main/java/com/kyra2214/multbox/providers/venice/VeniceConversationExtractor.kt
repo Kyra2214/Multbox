@@ -18,7 +18,7 @@ object VeniceConversationExtractor {
           };
 
           const allCandidates = Array.from(
-            document.querySelectorAll('[data-testid], [data-message-id]')
+            document.querySelectorAll('[data-testid], [data-message-id], [class*="message"]')
           ).filter((element) => {
             if (!isMessageCandidate(element)) return false;
             if (element.getAttribute('aria-hidden') === 'true') return false;
@@ -28,7 +28,7 @@ object VeniceConversationExtractor {
           });
 
           const candidates = allCandidates.filter((element) => {
-            const nested = Array.from(element.querySelectorAll('[data-testid], [data-message-id]'))
+            const nested = Array.from(element.querySelectorAll('[data-testid], [data-message-id], [class*="message"]'))
               .some((child) => isMessageCandidate(child) &&
                 (child.innerText || '').trim().length > 0);
             return !nested;
