@@ -165,7 +165,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [x] Definir arquitetura de módulos e convenções.
 - [x] Documentar limitações do Android WebView.
 - [ ] Fazer prova técnica de isolamento por perfil/processo.
-- [ ] Definir ciclo de vida, persistência e política de dados.
+- [x] Definir ciclo de vida, persistência e política de dados.
 **Entrega:** especificação técnica e decisão fundamentada sobre isolamento.
 
 ### Fase 1 — Fundação Android
@@ -348,9 +348,9 @@ docs/
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
 **Progresso inicial:** 1% (estimativa de acompanhamento; consultar `RESUME_SESSION.md`).
 
-**Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md`.
+**Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
-**Próximo submódulo:** implementar prova técnica de isolamento por perfil/processo.
+**Próximo submódulo:** integrar a prova de conceito à fundação Android na Fase 1; a comprovação prática de isolamento permanece pendente para validação final.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
