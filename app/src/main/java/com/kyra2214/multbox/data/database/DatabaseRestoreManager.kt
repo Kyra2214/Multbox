@@ -75,7 +75,7 @@ object DatabaseRestoreManager {
             val restoredDatabase = DatabaseProvider.get(appContext)
             when (val health = DatabaseHealthMonitor(restoredDatabase).inspect()) {
                 DatabaseHealthResult.Healthy -> DatabaseRestoreResult.Restored(
-                    backupDirectory.absolutePath
+                    backup.absolutePath
                 )
                 is DatabaseHealthResult.Corrupted -> {
                     rollback(appContext, databaseDirectory, backup)
@@ -84,7 +84,7 @@ object DatabaseRestoreManager {
                     )
                 }
                 is DatabaseHealthResult.Unavailable -> {
-                    rollback(appContext, databaseDirectory, backupDirectory)
+                    rollback(appContext, databaseDirectory, backup)
                     DatabaseRestoreResult.Failed(
                         "Não foi possível abrir o backup. O banco anterior foi restaurado. Detalhe: ${health.reason}"
                     )
@@ -104,13 +104,15 @@ object DatabaseRestoreManager {
             }
             throw cancelled
         } catch (error: Exception) {
-            if (replacementStarted && backupDirectory != null) {
-                runCatching {
-                    rollback(
-                        appContext,
-                        appContext.getDatabasePath(DATABASE_NAME).parentFile!!,
-                        backupDirectory
-                    )
+            if (replacementStarted) {
+                backupDirectory?.let { backup ->
+                    runCatching {
+                        rollback(
+                            appContext,
+                            appContext.getDatabasePath(DATABASE_NAME).parentFile!!,
+                            backup
+                        )
+                    }
                 }
             }
             DatabaseRestoreResult.Failed(
