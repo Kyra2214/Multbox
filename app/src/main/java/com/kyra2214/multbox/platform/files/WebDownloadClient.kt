@@ -120,8 +120,8 @@ class WebDownloadClient(
             )
             val safeName = guessed
                 .substringAfterLast('/')
-                .substringAfterLast('\\\\')
-                .replace(Regex("""[\\\\/:*?"<>|]"""), "_")
+                .substringAfterLast('\\')
+                .replace(Regex("""[\\/:*?"<>|]"""), "_")
                 .take(180)
             return safeName.takeUnless { it.isBlank() || it == "." || it == ".." }
                 ?: "download"
