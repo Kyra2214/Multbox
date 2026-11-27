@@ -61,6 +61,10 @@ class BrowserController {
         webView?.reload()
     }
 
+    fun evaluateJavascript(script: String, onResult: (String?) -> Unit) {
+        webView?.evaluateJavascript(script) { result -> onResult(result) }
+    }
+
     fun stop() {
         webView?.stopLoading()
         _state.value = _state.value.copy(isLoading = false)
