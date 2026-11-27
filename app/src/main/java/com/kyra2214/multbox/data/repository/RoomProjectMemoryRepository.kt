@@ -24,7 +24,7 @@ class RoomProjectMemoryRepository(
     }
 
     override fun observeReferences(projectKey: String): Flow<List<ProjectReference>> =
-        dao.observeReferences(projectKey).map { rows -> rows.map(ProjectReferenceEntity::toDomain) }
+        dao.observeReferences(projectKey).map { rows -> rows.map { it.toDomain() } }
 
     override suspend fun addReference(reference: ProjectReference) {
         dao.insertReference(reference.toEntity())
