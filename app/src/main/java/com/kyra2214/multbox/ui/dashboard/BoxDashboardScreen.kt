@@ -48,6 +48,7 @@ fun BoxDashboardScreen(
     profileDataCleaner: BoxProfileDataCleaner,
     selectedBoxStore: SelectedBoxStore,
     onError: (String, String) -> Unit,
+    onOpen: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val profilesFlow = remember(repository) { repository.observeAll() }
@@ -101,6 +102,12 @@ fun BoxDashboardScreen(
                                 if (!selectBox(profile.id)) {
                                     onError("Box indisponível", "A Box selecionada não foi encontrada.")
                                 }
+                            }
+                        },
+                        onOpen = {
+                            scope.launch {
+                                if (selectBox(profile.id)) onOpen(profile.id)
+                                else onError("Box indisponível", "A Box selecionada não foi encontrada.")
                             }
                         },
                         onRename = {
@@ -264,6 +271,7 @@ private fun BoxProfileCard(
     profile: BoxProfile,
     selected: Boolean,
     onSelect: () -> Unit,
+    onOpen: () -> Unit,
     onRename: () -> Unit,
     onClone: () -> Unit,
     onDelete: () -> Unit
@@ -300,7 +308,10 @@ private fun BoxProfileCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onSelect, enabled = !selected) {
+                Button(onClick = onOpen) {
+                    Text("Abrir")
+                }
+                OutlinedButton(onClick = onSelect, enabled = !selected) {
                     Text("Selecionar")
                 }
                 OutlinedButton(onClick = onRename) {
