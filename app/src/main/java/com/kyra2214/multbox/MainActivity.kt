@@ -44,6 +44,7 @@ import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
 import com.kyra2214.multbox.core.box.lifecycle.BoxResourceManager
 import com.kyra2214.multbox.core.box.usecase.SelectedBoxStore
 import com.kyra2214.multbox.core.context.ContextVersionManager
+import com.kyra2214.multbox.core.context.ProjectMemoryManager
 import com.kyra2214.multbox.core.error.AppErrorController
 import com.kyra2214.multbox.core.identity.IdentityManager
 import com.kyra2214.multbox.core.provider.ProviderRegistry
@@ -57,6 +58,7 @@ import com.kyra2214.multbox.data.database.DatabaseRestoreResult
 import com.kyra2214.multbox.data.repository.RoomAccountAssociationRepository
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
 import com.kyra2214.multbox.data.repository.RoomContextRepository
+import com.kyra2214.multbox.data.repository.RoomProjectMemoryRepository
 import com.kyra2214.multbox.data.repository.RoomSessionRepository
 import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
@@ -98,6 +100,12 @@ private fun MultboxNavigation() {
     }
     val contextVersionManager = remember(contextRepository) {
         ContextVersionManager(contextRepository)
+    }
+    val projectMemoryRepository = remember(database) {
+        RoomProjectMemoryRepository(database.projectMemoryDao())
+    }
+    val projectMemoryManager = remember(projectMemoryRepository) {
+        ProjectMemoryManager(projectMemoryRepository)
     }
     val identityManager = remember(accountRepository) {
         IdentityManager(accountRepository)
@@ -220,6 +228,7 @@ private fun MultboxNavigation() {
                         providerRegistry = providerRegistry,
                         contextVersionManager = contextVersionManager,
                         contextRepository = contextRepository,
+                        projectMemoryManager = projectMemoryManager,
                         onError = errorController::report
                     )
                 }
