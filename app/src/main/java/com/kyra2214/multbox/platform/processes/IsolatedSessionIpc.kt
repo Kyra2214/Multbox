@@ -252,7 +252,7 @@ class IsolatedSessionClient(private val context: Context) {
     }
 
     fun resolveSwitchTarget(currentBoxId: String, targetBoxId: String): WorkerBoxLaunchTarget? {
-        val target = binder ?: return false
+        val target = binder ?: return null
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         return try {

@@ -3,6 +3,7 @@ package com.kyra2214.multbox.platform.processes
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.Application
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
