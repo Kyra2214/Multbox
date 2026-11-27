@@ -778,12 +778,12 @@ private fun BrowserWorkspace(
         ImportContextPreviewDialog(
             title = importTitle,
             markdown = markdown,
-            defaultProjectName = profile.displayName,
+            defaultProjectName = activeProjectName,
             onDismiss = { importPreview = null },
             onConfirm = { projectName ->
                 scope.launch {
                     runCatching {
-                        contextVersionManager.saveImported(
+                        val saved = contextVersionManager.saveImported(
                             boxId = profile.id,
                             providerKey = profile.providerKey,
                             projectName = projectName,
@@ -791,6 +791,9 @@ private fun BrowserWorkspace(
                             sourceUrl = importSource,
                             markdown = markdown
                         )
+                        projectMemoryManager.restoreFromMarkdown(markdown, projectName)
+                        projectMemoryManager.addReferences(projectName, markdown)
+                        saved
                     }.onSuccess { saved ->
                         Toast.makeText(
                             context,
@@ -801,6 +804,7 @@ private fun BrowserWorkspace(
                     }.onFailure { error ->
                         onError("Não foi possível importar o contexto", error.message ?: "Erro desconhecido.")
                     }
+                }
                 }
             }
         )
