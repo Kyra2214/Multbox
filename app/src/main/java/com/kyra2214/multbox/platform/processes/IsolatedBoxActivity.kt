@@ -150,27 +150,28 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
     }
 
     private fun buildLayout(view: WebView): LinearLayout {
-        val bar = LinearLayout(this).apply {
+        val switchBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.END
             setPadding(16, 8, 16, 8)
-            addView(Button(this@IsolatedBoxActivity).apply {
-                text = "Gerar contexto"
-                setOnClickListener { contextCapture?.generate() }
-            })
             addView(Button(this@IsolatedBoxActivity).apply {
                 text = "Trocar Box"
                 setOnClickListener { showBoxSwitcher() }
             })
-            addView(Button(this@IsolatedBoxActivity).apply {
-                text = "Fechar Box"
-                setOnClickListener { finish() }
-            })
         }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            // Targeting a recent SDK draws edge-to-edge; keep the controls clear of the system bars.
+            addView(
+                switchBar,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+            addView(view, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ))
+            // Keep Android system navigation/status bars available while respecting edge-to-edge insets.
             setOnApplyWindowInsetsListener { root, insets ->
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
