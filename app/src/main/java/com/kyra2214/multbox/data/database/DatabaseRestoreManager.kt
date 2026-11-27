@@ -84,7 +84,7 @@ object DatabaseRestoreManager {
                     )
                 }
                 is DatabaseHealthResult.Unavailable -> {
-                    rollback(appContext, databaseDirectory, backup)
+                    rollback(databaseDirectory, backup)
                     DatabaseRestoreResult.Failed(
                         "Não foi possível abrir o backup. O banco anterior foi restaurado. Detalhe: ${health.reason}"
                     )
@@ -107,7 +107,6 @@ object DatabaseRestoreManager {
                 backupDirectory?.let { backup ->
                     runCatching {
                         rollback(
-                            appContext,
                             appContext.getDatabasePath(DATABASE_NAME).parentFile!!,
                             backup
                         )
