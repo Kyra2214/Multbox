@@ -63,6 +63,7 @@ import com.kyra2214.multbox.data.repository.RoomProjectMemoryRepository
 import com.kyra2214.multbox.data.repository.RoomDomFingerprintRepository
 import com.kyra2214.multbox.data.repository.RoomSessionRepository
 import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
+import com.kyra2214.multbox.platform.webview.WebViewProfileCapabilityReader
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
 import com.kyra2214.multbox.ui.theme.MultboxTheme
@@ -127,6 +128,7 @@ private fun MultboxNavigation() {
         BoxLifecycleManager(repository, resourceManager, compositionScope)
     }
     val profileDataCleaner = remember { WebViewProfileDataCleaner() }
+    val profileCapabilities = remember { WebViewProfileCapabilityReader.inspect() }
     val selectedBoxStore = remember(repository, sessionRepository) {
         SelectedBoxStore(repository, sessionRepository)
     }
@@ -245,6 +247,7 @@ private fun MultboxNavigation() {
                         accountRepository = accountRepository,
                         identityManager = identityManager,
                         providerRegistry = providerRegistry,
+                        profileCapabilities = profileCapabilities,
                         onError = errorController::report,
                         onOpen = { boxId -> navController.navigate("box/$boxId") }
                     )
