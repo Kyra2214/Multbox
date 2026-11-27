@@ -29,9 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewCompat
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
+import com.kyra2214.multbox.platform.files.WebDownloadRequest
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.core.session.SessionManager
 import kotlinx.coroutines.CancellationException
@@ -48,6 +50,7 @@ fun BoxWebViewHost(
     onMediaPermissionRequest: (PermissionRequest) -> Unit,
     onGeolocationRequest: (String, GeolocationPermissions.Callback) -> Unit,
     onFileChooserRequest: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
+    onDownloadRequest: (WebDownloadRequest) -> Unit,
     onExternalNavigation: (String) -> Unit,
     onGoogleAuthDetected: (String) -> Unit,
     onError: (String, String) -> Unit,
@@ -58,6 +61,7 @@ fun BoxWebViewHost(
     val latestOnMediaPermissionRequest by rememberUpdatedState(onMediaPermissionRequest)
     val latestOnGeolocationRequest by rememberUpdatedState(onGeolocationRequest)
     val latestOnFileChooserRequest by rememberUpdatedState(onFileChooserRequest)
+    val latestOnDownloadRequest by rememberUpdatedState(onDownloadRequest)
     val latestOnExternalNavigation by rememberUpdatedState(onExternalNavigation)
     val latestOnGoogleAuthDetected by rememberUpdatedState(onGoogleAuthDetected)
     var webView by remember(boxId, profileGeneration) { mutableStateOf<WebView?>(null) }
@@ -85,6 +89,30 @@ fun BoxWebViewHost(
             created.apply {
                 var restoredScroll = false
                 WebViewCompatibilityConfigurator().configure(this)
+                val profileCookieManager = WebViewCompat.getProfile(this).cookieManager
+                setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+                    val downloadUri = Uri.parse(url)
+                    if (downloadUri.scheme.equals("https", ignoreCase = true) &&
+                        !downloadUri.host.isNullOrBlank()
+                    ) {
+                        latestOnDownloadRequest(
+                            WebDownloadRequest(
+                                url = url,
+                                userAgent = userAgent,
+                                contentDisposition = contentDisposition,
+                                mimeType = mimeType,
+                                contentLength = contentLength,
+                                referer = this.url,
+                                cookieManager = profileCookieManager
+                            )
+                        )
+                    } else {
+                        latestOnError(
+                            "Download bloqueado",
+                            "O Multbox permite downloads somente por HTTPS."
+                        )
+                    }
+                }
 
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(
