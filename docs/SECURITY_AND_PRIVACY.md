@@ -1,0 +1,25 @@
+# Security and Privacy
+
+## Authentication and account associations
+
+The Multbox stores only an optional account label/email supplied by the user, the selected authentication method, and a session status explicitly confirmed by the user. It does not capture passwords, intercept OAuth tokens, or store provider credentials.
+
+Authentication happens directly on the provider's website inside the Box's isolated AndroidX WebView profile. Cookies and web storage remain in that profile.
+
+## Google embedded sign-in
+
+Some Google authentication flows restrict embedded WebViews. The app detects known Google sign-in URLs and displays guidance. It does not attempt to bypass Google's restrictions. The user may explicitly open the authentication URL in an external browser, but the external browser's cookies may not transfer back into the Box profile.
+
+## Disconnect and data reset
+
+Disconnecting a provider association removes the complete WebView profile for that Box, increments the profile generation, removes the account association, and clears the saved navigation snapshot. This logs the Box out of all websites, not only the selected provider, while preserving the Box name and basic configuration.
+
+A general Box data reset also removes the WebView profile and marks associated account states as disconnected.
+
+## Sensitive data handling
+
+- Never log cookies, passwords, authorization headers, or tokens.
+- Never persist passwords or OAuth access/refresh tokens.
+- Use the profile-scoped CookieManager rather than the process-wide Default profile manager.
+- Reject invalid TLS certificates; never provide an ignore-certificate option.
+- Require explicit user consent for camera, microphone, location, and file selection.
