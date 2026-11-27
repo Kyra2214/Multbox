@@ -8,7 +8,7 @@ webkit = "1.18.0"
 room = "2.8.5"
 ksp = "2.3.12"
 coroutines = "1.10.2"
-lifecycleRuntimeCompose = "2.11.1"
+lifecycleRuntimeCompose = "2.10.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
