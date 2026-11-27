@@ -112,6 +112,8 @@ fun BoxBrowserScreen(
     var profile by remember(boxId) { mutableStateOf<BoxProfile?>(null) }
     var snapshot by remember(boxId) { mutableStateOf<BoxSessionSnapshot?>(null) }
     var loading by remember(boxId) { mutableStateOf(true) }
+    val lifecycleError by lifecycleManager.lastError.collectAsState()
+    val sessionSaveError by sessionManager.lastSaveError.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
@@ -120,6 +122,19 @@ fun BoxBrowserScreen(
     val resourcePolicy = remember { BoxResourcePolicy() }
     var isForeground by remember(boxId) {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+
+    LaunchedEffect(lifecycleError) {
+        lifecycleError?.let { message ->
+            onError("Falha no ciclo de vida da Box", message)
+            lifecycleManager.clearLastError()
+        }
+    }
+
+    LaunchedEffect(sessionSaveError) {
+        sessionSaveError?.let { message ->
+            onError("Falha ao salvar a sessão", message)
+        }
     }
 
     LaunchedEffect(boxId) {
