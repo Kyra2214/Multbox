@@ -23,3 +23,7 @@ A general Box data reset also removes the WebView profile and marks associated a
 - Use the profile-scoped CookieManager rather than the process-wide Default profile manager.
 - Reject invalid TLS certificates; never provide an ignore-certificate option.
 - Require explicit user consent for camera, microphone, location, and file selection.
+
+## Context documents
+
+Generated and imported Markdown documents are stored locally in the Room database and versioned by Box/project. They are not uploaded by the app. Copy, export, and share are separate user-initiated actions. Shared files are written to the app cache and exposed through a non-exported FileProvider with temporary read grants. Imported files are read only after the user selects them and are previewed before saving.
