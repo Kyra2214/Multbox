@@ -17,9 +17,9 @@
 - Fase 2: concluída.
 - Fase 3: concluída (WebView, navegação, erros, permissões, handoff externo e política de compatibilidade por perfil).
 - Fase 4: implementação de perfis, acesso a armazenamento e limpeza seletiva concluída; comprovação cruzada pendente para validação final. Fallback de processos permanece condicional à ausência de MULTI_PROFILE em provedores alvo.
-- Fase 5: snapshots, seleção persistente e suspensão/retomada implementados.
-- Próximo submódulo: monitoramento de memória e limite dinâmico de Boxes ativas.
-- Percentual geral: 23% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 5: concluída (persistência, snapshots, seleção, suspensão/retomada, recuperação e política de memória).
+- Próximo submódulo: Fase 6, associação de conta por Box.
+- Percentual geral: 24% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
