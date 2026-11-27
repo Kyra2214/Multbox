@@ -71,7 +71,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         val slot = WorkerProcessSlot(expectedSlotIndex)
         val boxId_ = intent.getStringExtra(EXTRA_BOX_ID)
         val url = intent.getStringExtra(EXTRA_URL)
-        thirdPartyCookiesEnabled = thirdPartyCookiesEnabled
+        thirdPartyCookiesEnabled = intent.getBooleanExtra(EXTRA_THIRD_PARTY_COOKIES, false)
 
         val failure = validate(slot, boxId_, url)
         if (failure != null) {
@@ -85,7 +85,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             WebViewCompatibilityConfigurator().configureForIsolatedProcess(
                 view,
                 SiteCompatibilityPolicy(
-                    thirdPartyCookiesEnabled = intent.getBooleanExtra(EXTRA_THIRD_PARTY_COOKIES, false)
+                    thirdPartyCookiesEnabled = this@IsolatedBoxActivity.thirdPartyCookiesEnabled
                 )
             )
             boxId = boxId_
@@ -224,10 +224,26 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                         val selected = targets[index]
                         sendSnapshot()
                         Thread {
-                            val launched = client.switchToBox(currentId, selected.id, thirdPartyCookiesEnabled)
+                            val target = client.resolveSwitchTarget(currentId, selected.id)
                             runOnUiThread {
-                                if (launched) finish()
-                                else android.widget.Toast.makeText(
+                                if (target != null) {
+                                    val launch = Intent(
+                                        this,
+                                        IsolatedBoxLauncher.activityClass(WorkerProcessSlot(target.slotIndex))
+                                    )
+                                        .putExtra(EXTRA_BOX_ID, target.id)
+                                        .putExtra(EXTRA_URL, target.url)
+                                        .putExtra(EXTRA_PROVIDER_KEY, target.providerKey)
+                                        .putExtra(EXTRA_BOX_NAME, target.name)
+                                        .putExtra(EXTRA_SCROLL_X, target.scrollX)
+                                        .putExtra(EXTRA_SCROLL_Y, target.scrollY)
+                                        .putExtra(EXTRA_THIRD_PARTY_COOKIES, thirdPartyCookiesEnabled)
+                                    runCatching { startActivity(launch) }
+                                        .onSuccess { finish() }
+                                        .onFailure { error -> android.widget.Toast.makeText(
+                                            this, error.message ?: "Não foi possível abrir a Box.", android.widget.Toast.LENGTH_LONG
+                                        ).show() }
+                                } else android.widget.Toast.makeText(
                                     this,
                                     "Não foi possível abrir a Box. Verifique o limite de quatro processos e o endereço inicial.",
                                     android.widget.Toast.LENGTH_LONG
