@@ -3,7 +3,7 @@
 ## Estado geral
 - Repositório: https://github.com/Kyra2214/Multbox
 - Branch: main
-- Último commit: 08b4584de268bf90b78e7cd9d732dc1d49bc977c
+- Último commit: 4268364f0a2b0650c34bc1d3333de72845919a4e
 - Progresso estimado: 37%
 - ZIP: não gerar; o usuário determinou trabalho diretamente no GitHub.
 - Testes/builds/validações: não executados; ficam para a fase final.
@@ -12,6 +12,7 @@
 - Fundação Android Kotlin/Compose, Room, BoxManager, CRUD, clonagem segura.
 - BrowserEngine, navegação, permissões, tratamento TLS e navegação externa.
 - AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva respeitando a exclusão assíncrona documentada e o retorno booleano de aceitação.
+- Ações destrutivas: excluir, redefinir e desconectar recusam perfil ACTIVE; a redefinição é preparada antes de remover os dados antigos.
 - Capability guard no dashboard e no workspace: identifica o provedor WebView, informa pacote/versão e bloqueia abertura quando MULTI_PROFILE não existe, inclusive em rota restaurada, sem cair no perfil Default.
 - SessionManager, snapshots, seleção persistente, suspensão/retomada e gestão dinâmica de recursos.
 - ProviderRegistry, VeniceAdapter e GenericWebAdapter.
@@ -32,6 +33,10 @@
 
 ## Correção desta continuação
 - `WebViewProfileDataCleaner` agora só retorna sucesso se `ProfileStore.deleteProfile()` retornar `true`; `false` não permite apagar os metadados da Box como se a limpeza tivesse ocorrido.
+
+## Correções desta continuação
+- `WebViewProfileDataCleaner` só confirma exclusão quando `ProfileStore.deleteProfile()` retorna `true`.
+- `DeleteBoxUseCase`, `ResetBoxStorageUseCase` e `DisconnectAccountUseCase` recusam operar sobre Box ativa antes de iniciar limpeza destrutiva.
 
 ## Próximo submódulo
 - Continuar a implementação do próximo requisito de código independente do Roadmap. Não executar testes, builds ou validações.
