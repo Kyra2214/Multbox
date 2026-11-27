@@ -347,7 +347,13 @@ private fun MultboxNavigation(preferencesStore: PreferencesStore) {
                         domFingerprintManager = domFingerprintManager,
                         identityManager = identityManager,
                         preferencesStore = preferencesStore,
-                        onError = errorController::report
+                        onError = errorController::report,
+                        onSwitchBox = { targetBoxId ->
+                            navController.navigate("box/$targetBoxId") {
+                                popUpTo("dashboard")
+                                launchSingleTop = true
+                            }
+                        }
                     )
                 }
             }
