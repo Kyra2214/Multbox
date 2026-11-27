@@ -102,8 +102,11 @@ fun BoxWebViewHost(
                             pageUri.port == downloadUri.port
                         ) {
                             Uri.Builder()
-                                .scheme(pageUri.scheme)
-                                .authority(pageUri.authority)
+                                .scheme("https")
+                                .host(pageUri.host)
+                                .apply {
+                                    if (pageUri.port >= 0) port(pageUri.port)
+                                }
                                 .build()
                                 .toString()
                         } else {
