@@ -170,3 +170,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criado ContextMetadataDialog para objetivo, instruções, decisões, progresso, pendências, problemas, tentativas, próxima tarefa e incertezas.
 - Adicionada pré-visualização selecionável com avisos explícitos de captura bruta e papéis não identificados.
 - Extração estruturada por papel e seletores Venice permanece pendente até inspeção real do DOM.
+
+### 2026-11-27 (importação e exportação de contexto)
+- Criados ContextDocumentEntity/DAO/Repository e migração Room 5→6 para histórico versionado por Box/projeto.
+- ContextVersionManager cria novas versões sem sobrescrever documentos anteriores.
+- Prévia de contexto agora permite copiar, salvar .md via Document Picker e compartilhar arquivo por FileProvider.
+- Adicionada importação de arquivos Markdown/texto e texto colado, sempre com prévia e confirmação antes de salvar.
+- Criado histórico por Box para abrir versões anteriores.
+- Criadas docs/CONTEXT_FORMAT.md e atualização de SECURITY_AND_PRIVACY.md.
