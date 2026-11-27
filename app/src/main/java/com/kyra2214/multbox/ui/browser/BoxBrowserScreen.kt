@@ -2,11 +2,15 @@ package com.kyra2214.multbox.ui.browser
 
 import android.Manifest
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +57,8 @@ import com.kyra2214.multbox.core.box.lifecycle.BoxResourcePolicy
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.context.ContextEngine
 import com.kyra2214.multbox.core.context.ContextMetadata
+import com.kyra2214.multbox.core.context.ContextVersionManager
+import com.kyra2214.multbox.core.context.RawPageCapture
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.provider.ProviderRegistry
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
@@ -91,6 +97,7 @@ fun BoxBrowserScreen(
     sessionManager: SessionManager,
     lifecycleManager: BoxLifecycleManager,
     providerRegistry: ProviderRegistry,
+    contextVersionManager: ContextVersionManager,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -171,6 +178,7 @@ fun BoxBrowserScreen(
             snapshot = snapshot,
             sessionManager = sessionManager,
             providerRegistry = providerRegistry,
+            contextVersionManager = contextVersionManager,
             isForeground = isForeground,
             onError = onError,
             modifier = modifier
@@ -184,11 +192,13 @@ private fun BrowserWorkspace(
     snapshot: BoxSessionSnapshot?,
     sessionManager: SessionManager,
     providerRegistry: ProviderRegistry,
+    contextVersionManager: ContextVersionManager,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val externalNavigationHandler = remember(context) { ExternalNavigationHandler(context) }
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
@@ -203,6 +213,9 @@ private fun BrowserWorkspace(
     var domProbeResult by remember(profile.id) { mutableStateOf<String?>(null) }
     var contextPreview by remember(profile.id) { mutableStateOf<String?>(null) }
     var contextWarnings by remember(profile.id) { mutableStateOf<List<String>>(emptyList()) }
+    var pendingRawCapture by remember(profile.id) { mutableStateOf<RawPageCapture?>(null) }
+    var pendingContextMetadata by remember(profile.id) { mutableStateOf<ContextMetadata?>(null) }
+    var pendingExportMarkdown by remember(profile.id) { mutableStateOf<String?>(null) }
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
     var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
     val contextEngine = remember { ContextEngine() }
@@ -234,6 +247,24 @@ private fun BrowserWorkspace(
                 results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
             pending.callback.invoke(pending.origin, granted, false)
             locationPrompt = null
+        }
+    }
+
+    val exportMarkdownLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/markdown")
+    ) { uri ->
+        val markdown = pendingExportMarkdown
+        pendingExportMarkdown = null
+        if (uri != null && markdown != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(markdown.toByteArray(Charsets.UTF_8))
+                } ?: error("Não foi possível abrir o destino do arquivo.")
+            }.onSuccess {
+                Toast.makeText(context, "Arquivo Markdown salvo.", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                onError("Falha ao exportar Markdown", error.message ?: "Erro ao gravar o arquivo.")
+            }
         }
     }
 
@@ -292,8 +323,10 @@ private fun BrowserWorkspace(
                     profile.id,
                     profile.providerKey
                 )
-                contextEngine.composeRawCapture(capture, metadata)
-            }.onSuccess { document ->
+                capture to contextEngine.composeRawCapture(capture, metadata)
+            }.onSuccess { (capture, document) ->
+                pendingRawCapture = capture
+                pendingContextMetadata = metadata
                 contextPreview = document.markdown
                 contextWarnings = document.warnings
             }.onFailure { error ->
@@ -574,7 +607,38 @@ private fun BrowserWorkspace(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { contextPreview = null }) { Text("Fechar") }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Contexto Multbox", markdown))
+                        Toast.makeText(context, "Markdown copiado.", Toast.LENGTH_SHORT).show()
+                    }) { Text("Copiar") }
+                    TextButton(onClick = {
+                        pendingExportMarkdown = markdown
+                        val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
+                        exportMarkdownLauncher.launch("$fileName.md")
+                    }) { Text("Exportar .MD") }
+                    TextButton(onClick = {
+                        val capture = pendingRawCapture
+                        val metadata = pendingContextMetadata
+                        if (capture != null && metadata != null) {
+                            scope.launch {
+                                runCatching {
+                                    contextVersionManager.save(
+                                        capture,
+                                        metadata,
+                                        contextEngine.composeRawCapture(capture, metadata)
+                                    )
+                                }.onSuccess { saved ->
+                                    Toast.makeText(context, "Contexto salvo · versão ${saved.version}.", Toast.LENGTH_SHORT).show()
+                                }.onFailure { error ->
+                                    onError("Não foi possível salvar o contexto", error.message ?: "Erro desconhecido.")
+                                }
+                            }
+                        }
+                    }) { Text("Salvar no Box") }
+                    TextButton(onClick = { contextPreview = null }) { Text("Fechar") }
+                }
             }
         )
     }
