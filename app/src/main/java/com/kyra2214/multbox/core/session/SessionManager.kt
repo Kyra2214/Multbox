@@ -4,19 +4,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 class SessionManager(
     private val repository: SessionRepository,
     private val scope: CoroutineScope
 ) {
-    private val pendingSaves = mutableMapOf<String, Job>()
+    private val pendingSaves = ConcurrentHashMap<String, Job>()
 
     fun scheduleSnapshotSave(snapshot: BoxSessionSnapshot) {
-        pendingSaves[snapshot.boxId]?.cancel()
-        pendingSaves[snapshot.boxId] = scope.launch {
+        val job = scope.launch {
             delay(SAVE_DEBOUNCE_MILLIS)
             repository.saveSnapshot(snapshot)
-            pendingSaves.remove(snapshot.boxId)
+        }
+        pendingSaves.put(snapshot.boxId, job)?.cancel()
+        job.invokeOnCompletion {
+            pendingSaves.remove(snapshot.boxId, job)
         }
     }
 
