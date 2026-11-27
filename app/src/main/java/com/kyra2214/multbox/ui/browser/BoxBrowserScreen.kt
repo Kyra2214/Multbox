@@ -43,6 +43,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
+import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
 
@@ -113,6 +115,7 @@ private fun BrowserWorkspace(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val externalNavigationHandler = remember(context) { ExternalNavigationHandler(context) }
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
     var address by remember(profile.id) { mutableStateOf(profile.startUrl.orEmpty()) }
@@ -181,6 +184,14 @@ private fun BrowserWorkspace(
         }
     }
 
+    fun openExternal(url: String) {
+        when (val result = externalNavigationHandler.open(url)) {
+            ExternalNavigationResult.Opened -> Unit
+            is ExternalNavigationResult.Blocked -> onError("Navegação bloqueada", result.reason)
+            is ExternalNavigationResult.Failed -> onError("Não foi possível abrir externamente", result.reason)
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -221,6 +232,12 @@ private fun BrowserWorkspace(
             TextButton(onClick = controller::stop, enabled = browserState.isLoading) {
                 Text("Parar")
             }
+            TextButton(
+                onClick = { openExternal(browserState.currentUrl) },
+                enabled = browserState.currentUrl.startsWith("http://") || browserState.currentUrl.startsWith("https://")
+            ) {
+                Text("Abrir externo")
+            }
         }
 
         if (browserState.isLoading) {
@@ -258,6 +275,7 @@ private fun BrowserWorkspace(
             onGeolocationRequest = { origin, callback ->
                 locationPrompt = PendingLocationPrompt(origin, callback)
             },
+            onExternalNavigation = ::openExternal,
             onFileChooserRequest = { callback, params ->
                 runCatching { params.createIntent() }
                     .onSuccess { intent -> filePrompt = PendingFileChooser(callback, intent) }
