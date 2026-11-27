@@ -13,6 +13,7 @@ data class BoxEntity(
     val id: String,
     val displayName: String,
     val iconKey: String?,
+    val providerKey: String,
     val profileGeneration: Int,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
