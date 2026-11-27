@@ -95,6 +95,19 @@ fun BoxWebViewHost(
                     if (downloadUri.scheme.equals("https", ignoreCase = true) &&
                         !downloadUri.host.isNullOrBlank()
                     ) {
+                        val pageUri = Uri.parse(this.url.orEmpty())
+                        val safeReferer = if (
+                            pageUri.scheme.equals("https", ignoreCase = true) &&
+                            pageUri.host.equals(downloadUri.host, ignoreCase = true)
+                        ) {
+                            Uri.Builder()
+                                .scheme(pageUri.scheme)
+                                .authority(pageUri.authority)
+                                .build()
+                                .toString()
+                        } else {
+                            null
+                        }
                         latestOnDownloadRequest(
                             WebDownloadRequest(
                                 url = url,
@@ -102,7 +115,7 @@ fun BoxWebViewHost(
                                 contentDisposition = contentDisposition,
                                 mimeType = mimeType,
                                 contentLength = contentLength,
-                                referer = this.url,
+                                referer = safeReferer,
                                 cookieManager = profileCookieManager
                             )
                         )
