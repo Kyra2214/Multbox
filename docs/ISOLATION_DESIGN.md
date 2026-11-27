@@ -35,6 +35,8 @@ Configurações padrão: JavaScript e DOM Storage habilitados para compatibilida
 
 ## Acesso e limpeza por perfil
 
+Operações destrutivas de Box (exclusão, redefinição e desconexão) exigem que o estado persistido não seja `ACTIVE`. A redefinição do novo perfil é preparada antes da limpeza; se a Box ainda estiver ativa, a operação retorna erro antes de apagar o perfil antigo. A exclusão também recusa remover metadados enquanto a Box estiver ativa. O chamador deve fechar a Box e repetir a ação.
+
 `BoxProfileStorageAccess` obtém CookieManager, WebStorage e ServiceWorkerController a partir de `WebViewCompat.getProfile(webView)`, evitando os controladores globais do perfil Default. A limpeza parcial da WebView ativa remove cookies, WebStorage e HTTP cache do perfil associado. A API não oferece um comando direto para apagar Cache Storage de todos os Service Workers; a exclusão completa de um perfil inativo usa `ProfileStore.deleteProfile()`, que agenda a remoção de todos os dados do perfil de forma assíncrona. A limpeza considera o retorno de `ProfileStore.deleteProfile()` como aceite lógico da exclusão; não exige que todos os arquivos desapareçam do disco imediatamente.
 
 Cada Box mantém `profileGeneration`. O nome do perfil deriva do ID imutável e da geração. Uma futura ação de redefinição poderá avançar a geração para abrir um perfil vazio sem reutilizar os dados antigos; a remoção física da geração anterior continuará sujeita às regras de liberação do ProfileStore.
