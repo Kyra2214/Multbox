@@ -367,3 +367,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Declarado `adjustResize` para a Activity principal e para os quatro workers, para que a janela acompanhe o IME sem deslocamentos imprevisíveis durante a digitação em campos da página.
 - Adicionado atalho `Boxes` no navegador principal. O seletor lista as Boxes cadastradas, identifica a atual e troca diretamente para a escolhida, mantendo o dashboard fora do caminho.
 - Nenhum teste, build ou validação foi executado, conforme a regra do projeto; o comportamento do teclado será confirmado na instalação no aparelho.
+
+### 2026-11-27 (alternância rápida também no fallback multi-processo)
+- Integrado o seletor de Boxes às Activities worker isoladas, não apenas ao navegador Multi-Profile principal.
+- O worker consulta a lista pelo Binder; o serviço valida PID/processo/Box de origem antes de expor a lista ou aceitar a troca.
+- A troca resolve a Box de destino no banco, reserva/reutiliza seu slot, restaura URL e rolagem salvas e abre a Activity worker correspondente. A sessão atual só é finalizada depois da confirmação de abertura.
+- O fallback respeita o pool de quatro processos e mantém a política HTTPS existente.
