@@ -11,6 +11,7 @@ import java.util.UUID
 data class BoxProfile(
     val id: String,
     val displayName: String,
+    val iconKey: String? = null,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
     val lastUsedAtEpochMillis: Long? = null,
@@ -84,6 +85,7 @@ data class BoxProfile(
         fun create(
             displayName: String,
             startUrl: String? = null,
+            iconKey: String? = null,
             atEpochMillis: Long = System.currentTimeMillis()
         ): BoxProfile {
             val normalized = displayName.trim()
@@ -92,6 +94,7 @@ data class BoxProfile(
             return BoxProfile(
                 id = UUID.randomUUID().toString(),
                 displayName = normalized,
+                iconKey = iconKey,
                 createdAtEpochMillis = atEpochMillis,
                 updatedAtEpochMillis = atEpochMillis,
                 startUrl = startUrl
