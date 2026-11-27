@@ -25,6 +25,7 @@ fun ContextMetadataDialog(
     onDismiss: () -> Unit,
     onGenerate: (ContextMetadata) -> Unit
 ) {
+    var projectNameValue by remember(projectName) { mutableStateOf(projectName) }
     var objective by remember(projectName) { mutableStateOf("") }
     var instructions by remember(projectName) { mutableStateOf("") }
     var decisions by remember(projectName) { mutableStateOf("") }
@@ -47,6 +48,13 @@ fun ContextMetadataDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("Preencha o que souber. Campos vazios não serão inventados.")
+                OutlinedTextField(
+                    value = projectNameValue,
+                    onValueChange = { projectNameValue = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Nome do projeto") },
+                    singleLine = true
+                )
                 OutlinedTextField(
                     value = objective,
                     onValueChange = { objective = it },
@@ -117,7 +125,7 @@ fun ContextMetadataDialog(
                 onClick = {
                     onGenerate(
                         ContextMetadata(
-                            projectName = projectName,
+                            projectName = projectNameValue.trim().ifBlank { projectName },
                             objective = objective.trim().takeIf(String::isNotEmpty),
                             instructions = instructions.toLines(),
                             decisions = decisions.toLines(),
