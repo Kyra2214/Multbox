@@ -213,3 +213,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Importação confirmada restaura memória do projeto a partir das seções conhecidas do Markdown.
 - Adicionada tela de referências para abrir e remover links associados ao projeto.
 - Criado docs/PROJECT_MEMORY.md.
+
+### 2026-11-27 (proteção de capacidade Multi-Profile)
+- O dashboard consulta a capacidade real do provedor Android System WebView instalado e apresenta pacote/versão quando MULTI_PROFILE não está disponível.
+- A ação Abrir fica desabilitada sem Multi-Profile, impedindo fallback silencioso ao perfil Default compartilhado.
+- Atualizada a documentação de isolamento. O fallback multi-processo continua pendente e não foi presumido necessário.
+- Nenhum teste, build ou validação foi executado.
