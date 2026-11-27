@@ -20,9 +20,9 @@ class DeleteBoxUseCase(
         confirmed: Boolean
     ): DeleteBoxResult {
         if (!confirmed) return DeleteBoxResult.Cancelled
-        if (repository.findById(id) == null) return DeleteBoxResult.NotFound
+        val profile = repository.findById(id) ?: return DeleteBoxResult.NotFound
 
-        when (val cleanup = profileDataCleaner.deleteProfile(id, repository.findById(id)?.profileGeneration ?: 0)) {
+        when (val cleanup = profileDataCleaner.deleteProfile(id, profile.profileGeneration)) {
             ProfileCleanupResult.RemovedOrAbsent -> Unit
             ProfileCleanupResult.Unsupported -> return DeleteBoxResult.Failed(
                 "O provedor WebView não oferece suporte à limpeza segura deste perfil."
