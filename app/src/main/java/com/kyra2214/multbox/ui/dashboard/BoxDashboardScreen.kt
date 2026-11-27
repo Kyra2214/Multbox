@@ -38,6 +38,8 @@ import com.kyra2214.multbox.core.box.usecase.CloneBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxResult
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.RenameBoxUseCase
+import com.kyra2214.multbox.core.box.usecase.ResetBoxStorageResult
+import com.kyra2214.multbox.core.box.usecase.ResetBoxStorageUseCase
 import com.kyra2214.multbox.core.box.usecase.SelectBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.SelectedBoxStore
 import kotlinx.coroutines.launch
@@ -59,6 +61,9 @@ fun BoxDashboardScreen(
     val createBox = remember(repository) { CreateBoxUseCase(repository) }
     val renameBox = remember(repository) { RenameBoxUseCase(repository) }
     val cloneBox = remember(repository) { CloneBoxUseCase(repository) }
+    val resetBoxStorage = remember(repository, profileDataCleaner) {
+        ResetBoxStorageUseCase(repository, profileDataCleaner)
+    }
     val selectBox = remember(repository, selectedBoxStore) {
         SelectBoxUseCase(repository, selectedBoxStore)
     }
@@ -71,6 +76,7 @@ fun BoxDashboardScreen(
     var renameTarget by remember { mutableStateOf<BoxProfile?>(null) }
     var renameValue by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<BoxProfile?>(null) }
+    var resetTarget by remember { mutableStateOf<BoxProfile?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (profiles.isEmpty()) {
@@ -126,6 +132,7 @@ fun BoxDashboardScreen(
                                     }
                             }
                         },
+                        onResetStorage = { resetTarget = profile },
                         onDelete = { deleteTarget = profile }
                     )
                 }
@@ -225,6 +232,43 @@ fun BoxDashboardScreen(
         )
     }
 
+    resetTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { resetTarget = null },
+            title = { Text("Limpar dados de ${target.displayName}?") },
+            text = {
+                Text("Cookies, logins, armazenamento de sites, cache e dados de Service Workers deste perfil serão apagados. O nome e as configurações da Box serão mantidos.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            when (val result = resetBoxStorage(target.id, confirmed = true)) {
+                                ResetBoxStorageResult.Reset -> resetTarget = null
+                                ResetBoxStorageResult.Cancelled -> resetTarget = null
+                                ResetBoxStorageResult.NotFound -> {
+                                    onError("Box não encontrada", "A Box já foi removida.")
+                                    resetTarget = null
+                                }
+                                is ResetBoxStorageResult.Failed -> {
+                                    onError("Não foi possível limpar os dados", result.reason)
+                                    resetTarget = null
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text("Limpar dados")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { resetTarget = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
@@ -274,6 +318,7 @@ private fun BoxProfileCard(
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onClone: () -> Unit,
+    onResetStorage: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -321,6 +366,9 @@ private fun BoxProfileCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onClone) {
                     Text("Clonar")
+                }
+                OutlinedButton(onClick = onResetStorage) {
+                    Text("Limpar dados")
                 }
                 TextButton(onClick = onDelete) {
                     Text("Excluir")
