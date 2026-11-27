@@ -4,7 +4,6 @@ import android.content.Context
 import android.webkit.WebView
 import androidx.annotation.MainThread
 import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
 
 /**
  * Creates a WebView bound to the persistent AndroidX WebKit profile for a Box.
