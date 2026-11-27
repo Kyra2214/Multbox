@@ -11,6 +11,10 @@ interface SessionDao {
     @Query("SELECT * FROM box_sessions WHERE boxId = :boxId LIMIT 1")
     suspend fun findByBoxId(boxId: String): BoxSessionEntity?
 
+    /** Synchronous read used only on the worker IPC Binder thread. */
+    @Query("SELECT * FROM box_sessions WHERE boxId = :boxId LIMIT 1")
+    fun findByBoxIdForWorkerIpc(boxId: String): BoxSessionEntity?
+
     @Query("SELECT * FROM box_sessions WHERE boxId = :boxId LIMIT 1")
     fun observeByBoxId(boxId: String): Flow<BoxSessionEntity?>
 
