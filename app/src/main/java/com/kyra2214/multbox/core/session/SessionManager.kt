@@ -1,9 +1,13 @@
 package com.kyra2214.multbox.core.session
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
 class SessionManager(
@@ -11,12 +15,14 @@ class SessionManager(
     private val scope: CoroutineScope
 ) {
     private val pendingSaves = ConcurrentHashMap<String, Job>()
+    private val _lastSaveError = MutableStateFlow<String?>(null)
+    val lastSaveError: StateFlow<String?> = _lastSaveError.asStateFlow()
 
     fun scheduleSnapshotSave(snapshot: BoxSessionSnapshot) {
         pendingSaves.remove(snapshot.boxId)?.cancel()
         val job = scope.launch {
             delay(SAVE_DEBOUNCE_MILLIS)
-            repository.saveSnapshot(snapshot)
+            persistSafely(snapshot)
         }
         pendingSaves[snapshot.boxId] = job
         job.invokeOnCompletion {
@@ -27,7 +33,7 @@ class SessionManager(
     fun saveSnapshotImmediately(snapshot: BoxSessionSnapshot) {
         pendingSaves.remove(snapshot.boxId)?.cancel()
         val job = scope.launch {
-            repository.saveSnapshot(snapshot)
+            persistSafely(snapshot)
         }
         pendingSaves[snapshot.boxId] = job
         job.invokeOnCompletion {
@@ -41,7 +47,7 @@ class SessionManager(
 
     suspend fun flushSnapshot(snapshot: BoxSessionSnapshot) {
         pendingSaves.remove(snapshot.boxId)?.cancel()
-        repository.saveSnapshot(snapshot)
+        persistSafely(snapshot)
     }
 
     suspend fun restoreSnapshot(boxId: String): BoxSessionSnapshot? =
@@ -55,6 +61,17 @@ class SessionManager(
     fun cancelPendingSaves() {
         pendingSaves.values.forEach { it.cancel() }
         pendingSaves.clear()
+    }
+
+    private suspend fun persistSafely(snapshot: BoxSessionSnapshot) {
+        try {
+            repository.saveSnapshot(snapshot)
+            _lastSaveError.value = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            _lastSaveError.value = error.message ?: "Não foi possível salvar o estado da navegação."
+        }
     }
 
     private companion object {
