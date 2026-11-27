@@ -26,72 +26,76 @@ class WebDownloadClient(
     ) = withContext(Dispatchers.IO) {
         val jobContext = currentCoroutineContext()
         var currentUrl = URL(request.url)
-            require(currentUrl.userInfo == null) { "URLs with embedded credentials are not allowed." }
-            var currentReferer = request.referer
-            var redirects = 0
+        require(currentUrl.userInfo == null) {
+            "URLs with embedded credentials are not allowed."
+        }
+        var currentReferer = request.referer
+        var redirects = 0
 
-            while (true) {
-                jobContext.ensureActive()
-                require(currentUrl.protocol.equals("https", ignoreCase = true)) {
-                    "Downloads are restricted to HTTPS addresses."
-                }
-
-                val connection = currentUrl.openConnection() as HttpURLConnection
-                try {
-                    connection.instanceFollowRedirects = false
-                    connection.connectTimeout = CONNECT_TIMEOUT_MS
-                    connection.readTimeout = READ_TIMEOUT_MS
-                    connection.requestMethod = "GET"
-                    request.userAgent?.takeIf(String::isNotBlank)?.let {
-                        connection.setRequestProperty("User-Agent", it)
-                    }
-                    currentReferer?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let {
-                        connection.setRequestProperty("Referer", it)
-                    }
-                    request.cookieManager.getCookie(currentUrl.toString())
-                        ?.takeIf(String::isNotBlank)
-                        ?.let { connection.setRequestProperty("Cookie", it) }
-
-                    val status = connection.responseCode
-                    if (status in REDIRECT_CODES) {
-                        if (redirects >= MAX_REDIRECTS) {
-                            error("O servidor excedeu o limite de redirecionamentos do download.")
-                        }
-                        val location = connection.getHeaderField("Location")
-                            ?: error("O servidor enviou um redirecionamento sem destino.")
-                        val redirectedUrl = URL(currentUrl, location)
-                        require(redirectedUrl.userInfo == null) { "Redirects with embedded credentials are not allowed." }
-                        if (!redirectedUrl.host.equals(currentUrl.host, ignoreCase = true)) {
-                            currentReferer = null
-                        }
-                        currentUrl = redirectedUrl
-                        redirects += 1
-                        continue
-                    }
-
-                    if (status !in 200..299) {
-                        error("O servidor respondeu com HTTP $status ao baixar o arquivo.")
-                    }
-
-                    val output = contentResolver.openOutputStream(destination, "w")
-                        ?: error("Não foi possível abrir o destino escolhido para gravação.")
-                    connection.inputStream.use { input ->
-                        output.use { target ->
-                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            while (true) {
-                                jobContext.ensureActive()
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                target.write(buffer, 0, count)
-                            }
-                            target.flush()
-                        }
-                    }
-                    break
-                } finally {
-                    connection.disconnect()
-                }
+        while (true) {
+            jobContext.ensureActive()
+            require(currentUrl.protocol.equals("https", ignoreCase = true)) {
+                "Downloads are restricted to HTTPS addresses."
             }
+
+            val connection = currentUrl.openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = READ_TIMEOUT_MS
+                connection.requestMethod = "GET"
+                request.userAgent?.takeIf(String::isNotBlank)?.let {
+                    connection.setRequestProperty("User-Agent", it)
+                }
+                currentReferer?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let {
+                    connection.setRequestProperty("Referer", it)
+                }
+                request.cookieManager.getCookie(currentUrl.toString())
+                    ?.takeIf(String::isNotBlank)
+                    ?.let { connection.setRequestProperty("Cookie", it) }
+
+                val status = connection.responseCode
+                if (status in REDIRECT_CODES) {
+                    if (redirects >= MAX_REDIRECTS) {
+                        error("O servidor excedeu o limite de redirecionamentos do download.")
+                    }
+                    val location = connection.getHeaderField("Location")
+                        ?: error("O servidor enviou um redirecionamento sem destino.")
+                    val redirectedUrl = URL(currentUrl, location)
+                    require(redirectedUrl.userInfo == null) {
+                        "Redirects with embedded credentials are not allowed."
+                    }
+                    if (!redirectedUrl.host.equals(currentUrl.host, ignoreCase = true)) {
+                        currentReferer = null
+                    }
+                    currentUrl = redirectedUrl
+                    redirects += 1
+                    continue
+                }
+
+                if (status !in 200..299) {
+                    error("O servidor respondeu com HTTP $status ao baixar o arquivo.")
+                }
+
+                val output = contentResolver.openOutputStream(destination, "w")
+                    ?: error("Não foi possível abrir o destino escolhido para gravação.")
+                connection.inputStream.use { input ->
+                    output.use { target ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            jobContext.ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            target.write(buffer, 0, count)
+                        }
+                        target.flush()
+                    }
+                }
+                break
+            } finally {
+                connection.disconnect()
+            }
+        }
     }
 
     companion object {
