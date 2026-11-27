@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
+import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 
 @Composable
 fun BoxWebViewHost(
@@ -56,12 +57,7 @@ fun BoxWebViewHost(
     LaunchedEffect(boxId) {
         runCatching {
             WebViewProfileFactory(context).createForBox(boxId).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
-                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                settings.safeBrowsingEnabled = true
+                WebViewCompatibilityConfigurator().configure(this)
 
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(
