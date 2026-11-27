@@ -106,21 +106,14 @@ object VeniceConversationExtractor {
           if (messages.some((message) => message.role === 'UNKNOWN')) {
             warnings.push('Uma ou mais mensagens não tiveram o autor identificado.');
           }
-          const unique = [];
-          const seen = new Set();
-          messages.forEach((message) => {
-            const key = message.role + '|' + message.contentMarkdown;
-            if (!seen.has(key)) {
-              seen.add(key);
-              unique.push(message);
-            }
-          });
-
+          // Preserve repeated messages: identical text can legitimately occur more than once.
+          // Nested duplicate candidates were filtered before normalization; content-based
+          // deduplication here would silently remove valid turns from the conversation.
           return JSON.stringify({
             title: document.title,
             url: location.href,
             capturedAt: Date.now(),
-            messages: unique,
+            messages: messages,
             warnings: warnings
           });
         })();
