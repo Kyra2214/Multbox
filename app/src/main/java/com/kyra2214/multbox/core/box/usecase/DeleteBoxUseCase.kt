@@ -3,6 +3,7 @@ package com.kyra2214.multbox.core.box.usecase
 import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.ProfileCleanupResult
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.core.session.SessionRepository
 
 sealed interface DeleteBoxResult {
     data object Deleted : DeleteBoxResult
@@ -13,7 +14,8 @@ sealed interface DeleteBoxResult {
 
 class DeleteBoxUseCase(
     private val repository: BoxRepository,
-    private val profileDataCleaner: BoxProfileDataCleaner
+    private val profileDataCleaner: BoxProfileDataCleaner,
+    private val sessionRepository: SessionRepository
 ) {
     suspend operator fun invoke(
         id: String,
@@ -31,6 +33,7 @@ class DeleteBoxUseCase(
         }
 
         return if (repository.deleteMetadata(id)) {
+            sessionRepository.deleteSnapshot(id)
             DeleteBoxResult.Deleted
         } else {
             DeleteBoxResult.NotFound
