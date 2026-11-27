@@ -253,6 +253,7 @@ private fun BrowserWorkspace(
 
         BoxWebViewHost(
             boxId = profile.id,
+            profileGeneration = profile.profileGeneration,
             initialUrl = profile.startUrl,
             controller = controller,
             onMediaPermissionRequest = { request ->
