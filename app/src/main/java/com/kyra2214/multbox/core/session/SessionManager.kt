@@ -5,6 +5,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +17,7 @@ class SessionManager(
     private val scope: CoroutineScope
 ) {
     private val pendingSaves = ConcurrentHashMap<String, Job>()
+    private val writeLocks = ConcurrentHashMap<String, Mutex>()
     private val _lastSaveError = MutableStateFlow<String?>(null)
     val lastSaveError: StateFlow<String?> = _lastSaveError.asStateFlow()
 
@@ -55,7 +58,9 @@ class SessionManager(
 
     suspend fun deleteSnapshot(boxId: String) {
         pendingSaves.remove(boxId)?.cancel()
-        repository.deleteSnapshot(boxId)
+        lockFor(boxId).withLock {
+            repository.deleteSnapshot(boxId)
+        }
     }
 
     fun clearLastSaveError() {
@@ -69,7 +74,9 @@ class SessionManager(
 
     private suspend fun persistSafely(snapshot: BoxSessionSnapshot) {
         try {
-            repository.saveSnapshot(snapshot)
+            lockFor(snapshot.boxId).withLock {
+                repository.saveSnapshot(snapshot)
+            }
             _lastSaveError.value = null
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -77,6 +84,9 @@ class SessionManager(
             _lastSaveError.value = error.message ?: "Não foi possível salvar o estado da navegação."
         }
     }
+
+    private fun lockFor(boxId: String): Mutex =
+        writeLocks.getOrPut(boxId) { Mutex() }
 
     private companion object {
         const val SAVE_DEBOUNCE_MILLIS = 450L
