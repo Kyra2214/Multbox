@@ -43,7 +43,7 @@ class ProjectMemoryManager(
             }
             .distinctBy(ProjectReference::url)
             .toList()
-        references.forEach(repository::addReference)
+        references.forEach { reference -> repository.addReference(reference) }
         return references.size
     }
 
