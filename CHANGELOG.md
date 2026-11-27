@@ -43,3 +43,10 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Concluída a Fase 1 da fundação Android.
 - Criados `BoxLifecycleState` e `BoxProfile` com ID imutável, metadados, transições de estado e operações de renomeação/uso/erro.
 - A Fase 2 segue com RoomDatabase e BoxRepository como próximo submódulo.
+
+### 2026-11-27 (persistência Box)
+- Adicionado Room 2.8.5 com KSP 2.3.12, entidade Box, DAO, banco versionado e provider singleton.
+- Criado contrato `BoxRepository` e implementação `RoomBoxRepository` com Flow e operações CRUD de metadados.
+- Centralizadas versões Room/KSP/Coroutines no catálogo Gradle.
+- Ajustada combinação AGP/Kotlin para AGP 9.3.1 + Kotlin 2.4.21, dentro da faixa de compatibilidade documentada pelo Kotlin.
+- Criado diretório de exportação de schemas Room; nenhum build/teste foi executado.
