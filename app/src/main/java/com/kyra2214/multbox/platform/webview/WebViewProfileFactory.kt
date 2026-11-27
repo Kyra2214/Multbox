@@ -19,7 +19,7 @@ class WebViewProfileFactory(
     fun createForBox(boxId: String, generation: Int = 0): WebView {
         require(boxId.isNotBlank()) { "boxId must not be blank" }
 
-        check(WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+        check(WebViewProfileCapabilityReader.inspect().multiProfileSupported) {
             "The installed Android System WebView does not support MULTI_PROFILE."
         }
 
