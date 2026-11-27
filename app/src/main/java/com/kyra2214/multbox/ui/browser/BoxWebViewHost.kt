@@ -1,12 +1,12 @@
 package com.kyra2214.multbox.ui.browser
 
+import android.net.http.SslError
 import android.view.ViewGroup
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.net.http.SslError
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +30,7 @@ import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 fun BoxWebViewHost(
     boxId: String,
     initialUrl: String?,
+    controller: BrowserController,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -49,12 +50,21 @@ fun BoxWebViewHost(
                 settings.safeBrowsingEnabled = true
 
                 webViewClient = object : WebViewClient() {
+                    override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                        if (view != null) controller.onPageStarted(view, url)
+                    }
+
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        if (view != null) controller.onPageFinished(view, url)
+                    }
+
                     override fun onReceivedSslError(
                         view: WebView?,
                         handler: SslErrorHandler?,
                         error: SslError?
                     ) {
                         handler?.cancel()
+                        view?.let(controller::onLoadFailed)
                         latestOnError(
                             "Conexão segura bloqueada",
                             "O certificado SSL do site não foi aceito. A navegação foi cancelada."
@@ -67,6 +77,7 @@ fun BoxWebViewHost(
                         error: android.webkit.WebResourceError?
                     ) {
                         if (request?.isForMainFrame == true) {
+                            view?.let(controller::onLoadFailed)
                             latestOnError(
                                 "Falha ao carregar a página",
                                 error?.description?.toString() ?: "Não foi possível carregar este endereço."
@@ -78,6 +89,7 @@ fun BoxWebViewHost(
                         view: WebView?,
                         detail: android.webkit.RenderProcessGoneDetail?
                     ): Boolean {
+                        if (view != null) controller.onRendererGone(view)
                         latestOnError(
                             "A página foi encerrada",
                             "O processo de renderização do site foi encerrado. Reabra a Box para continuar."
@@ -85,7 +97,16 @@ fun BoxWebViewHost(
                         return true
                     }
                 }
-                webChromeClient = WebChromeClient()
+                webChromeClient = object : WebChromeClient() {
+                    override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                        controller.onProgressChanged(newProgress)
+                    }
+
+                    override fun onReceivedTitle(view: WebView?, title: String?) {
+                        controller.onTitleReceived(title)
+                    }
+                }
+                controller.attach(this)
                 loadUrl(initialUrl?.takeIf(String::isNotBlank) ?: "about:blank")
             }
         }.onSuccess { created ->
@@ -105,6 +126,7 @@ fun BoxWebViewHost(
         DisposableEffect(currentWebView) {
             onDispose {
                 currentWebView.stopLoading()
+                controller.detach(currentWebView)
                 (currentWebView.parent as? ViewGroup)?.removeView(currentWebView)
                 currentWebView.destroy()
                 webView = null
