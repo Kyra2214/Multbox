@@ -61,6 +61,13 @@ object DatabaseProvider {
     @Volatile
     private var instance: MultboxDatabase? = null
 
+    fun closeAndReset() {
+        synchronized(this) {
+            instance?.close()
+            instance = null
+        }
+    }
+
     fun get(context: Context): MultboxDatabase {
         return instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
