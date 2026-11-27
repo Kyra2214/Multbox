@@ -12,6 +12,10 @@ class SelectedBoxStore {
     internal fun setSelected(id: String?) {
         _selectedBoxId.value = id
     }
+
+    fun clearIfSelected(id: String) {
+        if (_selectedBoxId.value == id) _selectedBoxId.value = null
+    }
 }
 
 class SelectBoxUseCase(
