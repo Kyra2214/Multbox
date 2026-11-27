@@ -62,3 +62,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Adicionado `BoxWebProfileIdentity` para compartilhar o identificador estável entre criação e exclusão de perfil.
 - A seleção atual permanece em memória; persistência será tratada no ciclo de sessão.
 - Nenhuma validação, build ou teste foi executado.
+
+### 2026-11-27 (clonagem segura)
+- Implementado `CloneBoxUseCase` e ação Clonar no dashboard.
+- A clonagem gera novo ID/perfil e copia somente nome derivado, ícone e URL inicial; não copia cookies, logins, tokens ou armazenamento web.
+- Fase 2 do BoxManager concluída; próximo bloco do roadmap: BrowserEngine.
