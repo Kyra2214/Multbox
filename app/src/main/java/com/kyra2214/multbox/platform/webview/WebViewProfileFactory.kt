@@ -4,7 +4,6 @@ import android.content.Context
 import android.webkit.WebView
 import androidx.annotation.MainThread
 import androidx.webkit.Profile
-import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.security.MessageDigest
@@ -26,8 +25,7 @@ class WebViewProfileFactory(
             "The installed Android System WebView does not support MULTI_PROFILE."
         }
 
-        val profileName = profileNameFor(boxId)
-        ProfileStore.getInstance().getOrCreateProfile(profileName)
+        val profileName = BoxWebProfileIdentity.profileName(boxId)
 
         val webView = WebView(context)
         try {
@@ -47,12 +45,4 @@ class WebViewProfileFactory(
         return WebViewCompat.getProfile(webView)
     }
 
-    private fun profileNameFor(boxId: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(boxId.toByteArray(Charsets.UTF_8))
-        val stableId = digest.joinToString("") { byte ->
-            "%02x".format(byte.toInt() and 0xff)
-        }
-        return "multbox_${stableId.take(32)}"
-    }
 }
