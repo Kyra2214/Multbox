@@ -55,6 +55,7 @@ import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
 import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
 import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
+import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 
 private data class PendingMediaPrompt(
     val request: PermissionRequest,
@@ -180,6 +181,7 @@ private fun BrowserWorkspace(
     var mediaPrompt by remember(profile.id) { mutableStateOf<PendingMediaPrompt?>(null) }
     var locationPrompt by remember(profile.id) { mutableStateOf<PendingLocationPrompt?>(null) }
     var filePrompt by remember(profile.id) { mutableStateOf<PendingFileChooser?>(null) }
+    var googleAuthUrl by remember(profile.id) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(browserState.currentUrl) {
         if (browserState.currentUrl.isNotBlank()) address = browserState.currentUrl
@@ -210,7 +212,28 @@ private fun BrowserWorkspace(
     val fileChooserLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        filePrompt?.let { pending ->
+        googleAuthUrl?.let { authUrl ->
+        AlertDialog(
+            onDismissRequest = { googleAuthUrl = null },
+            title = { Text("Autenticação Google") },
+            text = { Text(GoogleSignInCompatibility.USER_GUIDANCE) },
+            confirmButton = {
+                TextButton(onClick = { googleAuthUrl = null }) {
+                    Text("Continuar na Box")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    openExternal(authUrl)
+                    googleAuthUrl = null
+                }) {
+                    Text("Abrir externamente")
+                }
+            }
+        )
+    }
+
+    filePrompt?.let { pending ->
             val selected = WebChromeClient.FileChooserParams.parseResult(
                 result.resultCode,
                 result.data
@@ -360,6 +383,7 @@ private fun BrowserWorkspace(
                 true
             },
             onExternalNavigation = ::openExternal,
+            onGoogleAuthDetected = { googleAuthUrl = it },
             onError = onError,
             modifier = Modifier.weight(1f)
         )
