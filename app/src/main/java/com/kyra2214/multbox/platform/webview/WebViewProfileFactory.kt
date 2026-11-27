@@ -3,10 +3,8 @@ package com.kyra2214.multbox.platform.webview
 import android.content.Context
 import android.webkit.WebView
 import androidx.annotation.MainThread
-import androidx.webkit.Profile
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import java.security.MessageDigest
 
 /**
  * Creates a WebView bound to the persistent AndroidX WebKit profile for a Box.
@@ -36,13 +34,4 @@ class WebViewProfileFactory(
             throw error
         }
     }
-
-    @MainThread
-    fun profileFor(webView: WebView): Profile {
-        check(WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            "The installed Android System WebView does not support MULTI_PROFILE."
-        }
-        return WebViewCompat.getProfile(webView)
-    }
-
 }
