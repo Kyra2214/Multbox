@@ -8,7 +8,7 @@ Authentication happens directly on the provider's website inside the Box's isola
 
 ## Google embedded sign-in
 
-Some Google authentication flows restrict embedded WebViews. The app detects known Google sign-in URLs and displays guidance. It does not attempt to bypass Google's restrictions. The user may explicitly open the authentication URL in an external browser, but the external browser's cookies may not transfer back into the Box profile.
+Some Google authentication flows restrict embedded WebViews. The app detects known Google sign-in routes on accounts.google.com, including SignIn, OAuth, GSI, ServiceLogin and AccountChooser paths, and displays guidance. It does not attempt to bypass Google's restrictions. The user may explicitly open the authentication URL in an external browser, but the external browser's cookies may not transfer back into the Box profile.
 
 ## Disconnect and data reset
 
@@ -34,4 +34,4 @@ The default profile policy blocks mixed content, file access, content access, fi
 
 ## Database and cleanup safety
 
-A startup SQLite integrity check gates access to the main UI. Corrupt or unavailable databases are not automatically deleted or recreated. Box profile deletion is verified by querying the profile store after the delete request. Session and lifecycle persistence errors are surfaced instead of cancelling shared application scopes.
+A startup SQLite integrity check gates access to the main UI. Corrupt or unavailable databases are not automatically deleted or recreated. Box profile deletion is considered accepted only when ProfileStore.deleteProfile() returns true; the provider may finish physical disk cleanup asynchronously. Session and lifecycle persistence errors are surfaced instead of cancelling shared application scopes.
