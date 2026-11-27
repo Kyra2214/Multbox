@@ -181,12 +181,34 @@ fun BoxDashboardScreen(
             onDismissRequest = { showCreateDialog = false },
             title = { Text("Criar Box") },
             text = {
-                OutlinedTextField(
-                    value = createName,
-                    onValueChange = { createName = it },
-                    label = { Text("Nome da Box") },
-                    singleLine = true
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = createName,
+                        onValueChange = { createName = it },
+                        label = { Text("Nome da Box") },
+                        singleLine = true
+                    )
+                    Text("Provedor inicial", style = MaterialTheme.typography.labelLarge)
+                    Box {
+                        OutlinedButton(onClick = { providerMenuExpanded = true }) {
+                            Text(providerRegistry.get(createProviderKey)?.displayName ?: createProviderKey)
+                        }
+                        DropdownMenu(
+                            expanded = providerMenuExpanded,
+                            onDismissRequest = { providerMenuExpanded = false }
+                        ) {
+                            providerRegistry.all().forEach { provider ->
+                                DropdownMenuItem(
+                                    text = { Text(provider.displayName) },
+                                    onClick = {
+                                        createProviderKey = provider.key
+                                        providerMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 Button(
@@ -275,7 +297,7 @@ fun BoxDashboardScreen(
     disconnectTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { disconnectTarget = null },
-            title = { Text("Desconectar conta da Venice?") },
+            title = { Text("Desconectar conta de ${providerRegistry.get(target.providerKey)?.displayName ?: target.providerKey}?") },
             text = {
                 Text("O Multbox apagará os cookies, logins e dados web desta Box e removerá a associação da conta. O nome e as configurações da Box serão mantidos.")
             },
