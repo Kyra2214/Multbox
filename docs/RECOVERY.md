@@ -38,3 +38,7 @@ Cleanup is explicit and profile-generation scoped. After a delete request, the p
 ## Diagnostic export
 
 On the recovery-required screen, the user can explicitly export a ZIP containing the main SQLite file and any present WAL/SHM/journal sidecars. The Room database is closed before copying. The archive includes a metadata note and is a diagnostic copy, not a repaired database. The app does not replace or delete the original database after export.
+
+## Explicit backup restoration
+
+The recovery screen accepts a user-selected ZIP. The importer accepts only the known Multbox database entry names, rejects duplicate/unexpected entries and archives larger than 150 MB, validates the SQLite header, and stages files in the app cache. Before replacement it closes Room and copies the current database/sidecars to a persistent recovery-backup directory. The candidate database is opened through the normal Room builder and checked; on failure the prior files are restored. On success the app recreates its Activity to rebuild the database/repository graph. No restore happens without the confirmation dialog.
