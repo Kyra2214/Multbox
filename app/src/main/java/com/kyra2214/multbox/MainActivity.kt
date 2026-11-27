@@ -23,6 +23,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kyra2214.multbox.core.error.AppErrorController
 import com.kyra2214.multbox.core.box.usecase.SelectedBoxStore
+import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
+import com.kyra2214.multbox.core.box.lifecycle.BoxResourceManager
 import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.data.database.DatabaseProvider
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
@@ -62,12 +64,17 @@ private fun MultboxNavigation() {
     val sessionManager = remember(sessionRepository, compositionScope) {
         SessionManager(sessionRepository, compositionScope)
     }
+    val resourceManager = remember { BoxResourceManager(maxActiveBoxes = 1) }
+    val lifecycleManager = remember(repository, resourceManager, compositionScope) {
+        BoxLifecycleManager(repository, resourceManager, compositionScope)
+    }
     val profileDataCleaner = remember { WebViewProfileDataCleaner() }
     val selectedBoxStore = remember(repository, sessionRepository) {
         SelectedBoxStore(repository, sessionRepository)
     }
 
-    LaunchedEffect(selectedBoxStore) {
+    LaunchedEffect(selectedBoxStore, lifecycleManager) {
+        lifecycleManager.recoverAfterProcessRestart()
         selectedBoxStore.restore()
     }
 
@@ -110,6 +117,7 @@ private fun MultboxNavigation() {
                     boxId = boxId,
                     repository = repository,
                     sessionManager = sessionManager,
+                    lifecycleManager = lifecycleManager,
                     onError = errorController::report
                 )
             }
