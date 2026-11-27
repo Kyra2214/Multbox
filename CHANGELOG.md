@@ -94,3 +94,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Implementado seletor de arquivos com confirmação explícita e Activity Result API.
 - Pedidos não suportados são negados por padrão; callbacks pendentes são recusados ao encerrar o workspace.
 - Nenhum build/teste foi executado.
+
+### 2026-11-27 (navegação externa)
+- Criado `ExternalNavigationHandler` para URLs HTTP/HTTPS e esquemas externos permitidos (mailto, tel, sms, geo, market e intent).
+- Removidos component/package explícitos de Intent URI e validado fallback HTTP/HTTPS.
+- Links externos originados em páginas exigem gesto do usuário e são restritos ao frame principal.
+- Adicionado comando manual Abrir externo para entregar a página atual ao navegador do sistema.
