@@ -19,7 +19,8 @@ class CloneBoxUseCase(
         val clone = BoxProfile.create(
             displayName = cloneName,
             startUrl = source.startUrl,
-            iconKey = source.iconKey
+            iconKey = source.iconKey,
+            providerKey = source.providerKey
         )
         repository.insert(clone)
         return clone
