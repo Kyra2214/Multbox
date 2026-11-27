@@ -1,7 +1,6 @@
 package com.kyra2214.multbox.ui.browser
 
 import android.Manifest
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.webkit.GeolocationPermissions
