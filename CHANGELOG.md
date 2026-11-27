@@ -128,3 +128,10 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - SelectedBoxStore persiste e restaura a Box selecionada entre reinicializações.
 - Exclusão e redefinição de dados removem o snapshot associado.
 - Suspensão/retomada e gestão de RAM permanecem no próximo submódulo; nenhum build/teste executado.
+
+### 2026-11-27 (suspensão e retomada)
+- Criados BoxResourceManager (slot ativo inicial = 1) e BoxLifecycleManager.
+- A Box passa para ACTIVE ao abrir e SUSPENDED ao sair ou quando o app vai para segundo plano.
+- A WebView é destruída ao suspender e recriada ao retornar, reutilizando o mesmo perfil AndroidX e o snapshot salvo.
+- Adicionada recuperação de estados ACTIVE obsoletos após reinício do processo.
+- Monitoramento de RAM e ajuste dinâmico do limite permanecem pendentes.
