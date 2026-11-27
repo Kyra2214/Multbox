@@ -7,7 +7,7 @@
 - Android Gradle Plugin 9.3.1.
 - Gradle 9.9.3 via Gradle Wrapper versionado.
 - Kotlin 2.4.21.
-- Jetpack Compose BOM 2026.08.00.
+- Jetpack Compose BOM 2026.06.01.
 - AndroidX WebKit 1.18.0.
 
 ## Módulo atual
