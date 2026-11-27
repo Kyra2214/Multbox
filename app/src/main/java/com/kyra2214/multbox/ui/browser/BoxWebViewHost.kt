@@ -34,6 +34,7 @@ import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
+import com.kyra2214.multbox.platform.browser.VeniceKeyboardPolicy
 import com.kyra2214.multbox.platform.files.WebDownloadRequest
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.core.session.SessionManager
@@ -68,6 +69,9 @@ fun BoxWebViewHost(
     val latestOnGoogleAuthDetected by rememberUpdatedState(onGoogleAuthDetected)
     var webView by remember(boxId, profileGeneration) { mutableStateOf<WebView?>(null) }
     var creationError by remember(boxId, profileGeneration) { mutableStateOf<String?>(null) }
+    var rendererRecoveryUrl by remember(boxId, profileGeneration) { mutableStateOf<String?>(null) }
+    var rendererRecoveryScroll by remember(boxId, profileGeneration) { mutableStateOf(initialScrollX to initialScrollY) }
+    var rendererRecoveryAttempt by remember(boxId, profileGeneration) { mutableStateOf(0) }
 
     fun saveSnapshot(view: WebView) {
         val state = controller.state.value
@@ -83,8 +87,12 @@ fun BoxWebViewHost(
         )
     }
 
-    LaunchedEffect(boxId, profileGeneration) {
+    LaunchedEffect(boxId, profileGeneration, rendererRecoveryAttempt) {
         var candidate: WebView? = null
+        creationError = null
+        val targetUrl = rendererRecoveryUrl?.takeIf(String::isNotBlank)
+            ?: initialUrl?.takeIf(String::isNotBlank) ?: "about:blank"
+        val targetScroll = if (rendererRecoveryAttempt > 0) rendererRecoveryScroll else initialScrollX to initialScrollY
         try {
             val created = WebViewProfileFactory(context).createForBox(boxId, profileGeneration)
             candidate = created
@@ -171,7 +179,8 @@ fun BoxWebViewHost(
                     override fun onPageFinished(view: WebView?, url: String?) {
                         if (view != null) {
                             if (!restoredScroll) {
-                                view.scrollTo(initialScrollX, initialScrollY)
+                                view.scrollTo(targetScroll.first, targetScroll.second)
+                                VeniceKeyboardPolicy.install(view, url)
                                 restoredScroll = true
                             }
                             controller.onPageFinished(view, url)
@@ -240,13 +249,25 @@ fun BoxWebViewHost(
                         detail: android.webkit.RenderProcessGoneDetail?
                     ): Boolean {
                         if (view != null) {
-                            controller.onRendererGone(view)
+                            saveSnapshot(view)
+                            rendererRecoveryUrl = view.url ?: targetUrl
+                            rendererRecoveryScroll = view.scrollX to view.scrollY
+                            controller.detach(view)
+                            (view.parent as? ViewGroup)?.removeView(view)
+                            runCatching { view.destroy() }
                             webView = null
+                            if (rendererRecoveryAttempt < 2) {
+                                rendererRecoveryAttempt += 1
+                                latestOnError(
+                                    "Restaurando a página",
+                                    "O renderizador foi encerrado. O Multbox está recriando a Box e restaurando a conversa."
+                                )
+                            } else {
+                                controller.onRendererGone(view)
+                                creationError = "A página encerrou o renderizador repetidamente. Feche e abra esta Box para continuar."
+                                latestOnError("Falha ao restaurar a página", creationError.orEmpty())
+                            }
                         }
-                        latestOnError(
-                            "A página foi encerrada",
-                            "O processo de renderização do site foi encerrado. Reabra a Box para continuar."
-                        )
                         return true
                     }
                 }
@@ -302,7 +323,7 @@ fun BoxWebViewHost(
                     controller.onScrollChanged(scrollX, scrollY)
                     (view as? WebView)?.let(::saveSnapshot)
                 }
-                loadUrl(initialUrl?.takeIf(String::isNotBlank) ?: "about:blank")
+                loadUrl(targetUrl)
             }
             webView = created
             candidate = null
