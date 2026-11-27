@@ -23,7 +23,7 @@ object RawPageCaptureScript {
           const text = (value) => (value || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
 
           function render(node) {
-            if (node.nodeType === Node.TEXT_NODE) return text(node.nodeValue);
+            if (node.nodeType === Node.TEXT_NODE) return (node.nodeValue || '').replace(/\\u00a0/g, ' ').replace(/[ \\t]+/g, ' ');
             if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
             const element = node;
