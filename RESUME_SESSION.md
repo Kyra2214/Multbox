@@ -19,9 +19,10 @@
 - Fase 4: implementação de perfis, acesso a armazenamento e limpeza seletiva concluída; comprovação cruzada pendente para validação final. Fallback de processos permanece condicional à ausência de MULTI_PROFILE em provedores alvo.
 - Fase 5: concluída (persistência, snapshots, seleção, suspensão/retomada, recuperação e política de memória).
 - Fase 6: implementada; testes Google e isolamento cruzado na validação final.
-- Fase 7: fundação ProviderRegistry/VeniceAdapter e probe DOM implementados. Inspeção real de seletores é pendência para validação final.
-- Próximo submódulo: Fase 8, ContextEngine genérico (independente dos seletores Venice).
-- Percentual geral: 27% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 7: fundação implementada; inspeção real dos seletores Venice pendente.
+- Fase 8: ContextEngine e captura manual Markdown implementados; extração estruturada por papel pendente.
+- Próximo submódulo: Fase 9, copiar/exportar/importar Markdown.
+- Percentual geral: 28% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
