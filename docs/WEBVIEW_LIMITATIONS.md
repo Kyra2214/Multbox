@@ -64,4 +64,4 @@ Atributos `android:process` de componentes são definidos no manifesto do aplica
 
 ## Estado
 
-Restrições e decisões arquiteturais documentadas. Ainda não há prova de conceito ou código Android. A prova técnica continua pendente na Fase 0 e será implementada antes da fundação funcional, sem executar testes nesta etapa.
+A configuração do sufixo por processo worker foi implementada (`WebViewDataDirectoryConfigurator`, ver ISOLATION_DESIGN.md); os 4 workers estão declarados no manifesto e integrados ao dashboard. Restrições e decisões arquiteturais documentadas. A prova técnica de isolamento continua pendente (Fase 0/4) e depende de execução em aparelho, na validação final.

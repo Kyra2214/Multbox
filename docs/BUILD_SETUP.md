@@ -6,7 +6,7 @@
 - Android SDK Platform 37 para compileSdk.
 - Android SDK Platform 36 para targetSdk.
 - Android Gradle Plugin 9.3.1.
-- Gradle 9.5.0 (versão mínima exigida pelo AGP 9.3).
+- Gradle 9.9.3 via Gradle Wrapper versionado.
 - Kotlin 2.4.21.
 - Jetpack Compose BOM 2026.08.00.
 - AndroidX WebKit 1.18.0.
@@ -21,11 +21,15 @@ As versões estão centralizadas em `gradle/libs.versions.toml`. Repositórios s
 
 ## Estado do wrapper
 
-O projeto ainda não contém os scripts e o JAR binário do Gradle Wrapper. A distribuição de referência é Gradle 9.5.0. A inclusão do wrapper completo permanece pendente; não criar um script chamado `gradlew` que apenas encaminhe para uma instalação local, pois isso seria enganoso.
+O projeto contém os scripts e o JAR binário do Gradle Wrapper. O wrapper fixa a distribuição Gradle 9.9.3 para que o build local e o CI usem a mesma versão.
 
-## Comandos previstos após disponibilizar o wrapper
+## CI
+
+O workflow `.github/workflows/android-ci.yml` executa lint e `assembleDebug` em pushes para `main`, pull requests e disparos manuais. O APK debug é publicado como artefato do workflow por 14 dias.
+
+## Comandos locais
 
 - `./gradlew :app:assembleDebug`
 - `./gradlew :app:lint`
 
-Esses comandos estão documentados para a validação final. Não foram executados durante a implementação.
+Esses comandos são os mesmos usados pelo CI. O build local requer JDK 17 e Android SDK com as plataformas 36 e 37.

@@ -1,0 +1,318 @@
+package com.kyra2214.multbox.platform.processes
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import android.net.http.SslError
+import android.os.Bundle
+import android.os.Process
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.kyra2214.multbox.core.isolation.WorkerProcessSlot
+import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
+import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
+import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
+import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
+import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
+import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryConfigurator
+import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryResult
+
+/**
+ * Hosts one Box inside an isolated worker process (fallback for WebView providers without
+ * MULTI_PROFILE). Each concrete subclass is declared in the manifest with its own
+ * `android:process`, so the WebView data directory suffix applied by
+ * [WebViewDataDirectoryConfigurator] is unique per slot.
+ *
+ * Safety rules enforced here:
+ * - no WebView is created unless the process matches the expected slot and the suffix was applied;
+ * - only HTTPS URLs without embedded credentials are loaded or followed;
+ * - SSL errors cancel the load; web permissions need an explicit dialog and the current HTTPS origin;
+ * - when the Activity finishes, cookies are flushed and the process is killed so the next
+ *   launch starts a fresh process with the slot's directory.
+ *
+ * Downloads, file chooser and web permissions run inside the worker (IsolatedBoxWebFeatures);
+ * snapshots go to the main process via IPC; manual context capture (copy/share/save) runs in the
+ * worker (IsolatedContextCapture), and the generated document can be saved to the history over IPC.
+ * Account association stays in the main-process dashboard; ProjectMemory rules/decisions are edited
+ * only in the main-process UI.
+ */
+abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Activity() {
+    private var webView: WebView? = null
+    private var sessionClient: IsolatedSessionClient? = null
+    private var features: IsolatedBoxWebFeatures? = null
+    private var contextCapture: IsolatedContextCapture? = null
+    private var boxId: String? = null
+    private var pendingScroll: Pair<Int, Int>? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val slot = WorkerProcessSlot(expectedSlotIndex)
+        val boxId_ = intent.getStringExtra(EXTRA_BOX_ID)
+        val url = intent.getStringExtra(EXTRA_URL)
+
+        val failure = validate(slot, boxId_, url)
+        if (failure != null) {
+            showMessage("Não foi possível abrir a Box isolada: $failure")
+            return
+        }
+
+        val view = WebView(this)
+        webView = view
+        try {
+            WebViewCompatibilityConfigurator().configureForIsolatedProcess(
+                view,
+                SiteCompatibilityPolicy(
+                    thirdPartyCookiesEnabled = intent.getBooleanExtra(EXTRA_THIRD_PARTY_COOKIES, false)
+                )
+            )
+            boxId = boxId_
+            pendingScroll = Pair(
+                intent.getIntExtra(EXTRA_SCROLL_X, 0).coerceAtLeast(0),
+                intent.getIntExtra(EXTRA_SCROLL_Y, 0).coerceAtLeast(0)
+            ).takeIf { it.first > 0 || it.second > 0 }
+            sessionClient = IsolatedSessionClient(this).also { it.bind() }
+            features = IsolatedBoxWebFeatures(this) { webView }.also {
+                view.webChromeClient = it.chromeClient
+                view.setDownloadListener(it.downloadListener)
+            }
+            view.webViewClient = IsolatedClient(
+                onFatal = { message -> runOnUiThread { showMessage(message) } },
+                onGoogleAuth = { url -> runOnUiThread { showGoogleGuidance(url) } },
+                onExternal = { url -> runOnUiThread { openExternal(url) } },
+                onFinished = { loaded ->
+                    pendingScroll?.let { (x, y) -> loaded.scrollTo(x, y); pendingScroll = null }
+                    sendSnapshot()
+                }
+            )
+            contextCapture = IsolatedContextCapture(
+                activity = this,
+                currentWebView = { webView },
+                boxId = boxId_!!,
+                providerKey = intent.getStringExtra(EXTRA_PROVIDER_KEY).orEmpty(),
+                boxName = intent.getStringExtra(EXTRA_BOX_NAME).orEmpty(),
+                sessionClient = { sessionClient }
+            )
+            setContentView(buildLayout(view))
+            view.loadUrl(url!!)
+        } catch (error: RuntimeException) {
+            webView = null
+            view.destroy()
+            showMessage("Falha ao iniciar a Box isolada: ${error.message ?: "erro desconhecido"}")
+        }
+    }
+
+    private fun validate(slot: WorkerProcessSlot, boxId: String?, url: String?): String? {
+        if (boxId.isNullOrBlank()) return "Box não informada."
+        if (!isSafeHttpsUrl(url)) return "URL inicial inválida ou não HTTPS."
+        val runningSlot = WorkerProcessSlot.fromProcessName(Application.getProcessName(), packageName)
+        if (runningSlot != slot) return "Processo não corresponde ao slot esperado."
+        return when (val result = WebViewDataDirectoryConfigurator.lastResult()) {
+            is WebViewDataDirectoryResult.Configured ->
+                if (result.slot == slot) null else "Sufixo configurado para outro slot."
+            is WebViewDataDirectoryResult.Failed -> "Sufixo de dados não aplicado: ${result.reason}"
+            WebViewDataDirectoryResult.MainProcessSkipped, null -> "Sufixo de dados não configurado."
+        }
+    }
+
+    @Deprecated("Back handling kept simple for the plain Activity host.")
+    override fun onBackPressed() {
+        val view = webView
+        if (view != null && view.canGoBack()) view.goBack() else super.onBackPressed()
+    }
+
+    @Deprecated("Delegates to the isolated web features.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (contextCapture?.onActivityResult(requestCode, resultCode, data) == true) return
+        features?.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        features?.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    private fun buildLayout(view: WebView): LinearLayout {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(16, 8, 16, 8)
+            addView(Button(this@IsolatedBoxActivity).apply {
+                text = "Gerar contexto"
+                setOnClickListener { contextCapture?.generate() }
+            })
+            addView(Button(this@IsolatedBoxActivity).apply {
+                text = "Fechar Box"
+                setOnClickListener { finish() }
+            })
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            // Targeting a recent SDK draws edge-to-edge; keep the controls clear of the system bars.
+            setOnApplyWindowInsetsListener { root, insets ->
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                    root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                } else {
+                    @Suppress("DEPRECATION")
+                    root.setPadding(
+                        insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight, insets.systemWindowInsetBottom
+                    )
+                }
+                insets
+            }
+        }
+    }
+
+    private fun showGoogleGuidance(url: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Autenticação Google")
+            .setMessage(GoogleSignInCompatibility.USER_GUIDANCE)
+            .setPositiveButton("Continuar na Box", null)
+            .setNeutralButton("Abrir externamente") { _, _ -> openExternal(url) }
+            .show()
+    }
+
+    private fun openExternal(url: String) {
+        val message = when (val result = ExternalNavigationHandler(this).open(url)) {
+            ExternalNavigationResult.Opened -> null
+            is ExternalNavigationResult.Blocked -> result.reason
+            is ExternalNavigationResult.Failed -> result.reason
+        }
+        if (message != null) android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    private fun sendSnapshot() {
+        val view = webView ?: return
+        val id = boxId ?: return
+        sessionClient?.sendSnapshot(id, view.url, view.title, view.scrollX, view.scrollY)
+    }
+
+    override fun onPause() {
+        sendSnapshot()
+        // Never touch CookieManager unless this process created its WebView: that would initialize
+        // WebView before the slot's data directory suffix was verified.
+        if (webView != null) CookieManager.getInstance().flush()
+        webView?.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView?.onResume()
+    }
+
+    override fun onDestroy() {
+        val finishing = isFinishing
+        val hadWebView = webView != null
+        webView?.let {
+            (it.parent as? ViewGroup)?.removeView(it)
+            it.destroy()
+        }
+        webView = null
+        contextCapture?.destroy()
+        contextCapture = null
+        features?.destroy()
+        features = null
+        sessionClient?.unbind()
+        sessionClient = null
+        super.onDestroy()
+        if (finishing) {
+            // Releases the process-wide data directory lock so the slot can be reused cleanly.
+            if (hadWebView) CookieManager.getInstance().flush()
+            Process.killProcess(Process.myPid())
+        }
+    }
+
+    private fun showMessage(message: String) {
+        setContentView(
+            FrameLayout(this).apply {
+                addView(TextView(this@IsolatedBoxActivity).apply {
+                    text = message
+                    setPadding(48, 96, 48, 48)
+                })
+            }
+        )
+    }
+
+    private class IsolatedClient(
+        private val onFatal: (String) -> Unit,
+        private val onGoogleAuth: (String) -> Unit,
+        private val onExternal: (String) -> Unit,
+        private val onFinished: (WebView) -> Unit
+    ) : WebViewClient() {
+        override fun onPageFinished(view: WebView, url: String?) {
+            onFinished(view)
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val uri = request.url
+            if (isSafeHttpsUrl(uri.toString())) {
+                // Same policy as the main-process browser: warn, never bypass the provider restriction.
+                if (request.isForMainFrame && GoogleSignInCompatibility.isGoogleEmbeddedSignIn(uri)) {
+                    onGoogleAuth(uri.toString())
+                }
+                return false
+            }
+            // Cleartext and unsafe URLs are never loaded in the Box. Other schemes are handed to
+            // the external navigation handler only after a direct user gesture.
+            val scheme = uri.scheme?.lowercase()
+            if (request.isForMainFrame && request.hasGesture() && scheme != null && scheme != "http" && scheme != "https") {
+                onExternal(uri.toString())
+            }
+            return true
+        }
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            if (!isSafeHttpsUrl(url)) view.stopLoading()
+        }
+
+        override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+            handler.cancel()
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            onFatal("O renderizador da Box foi encerrado. Feche e abra a Box novamente.")
+            return true
+        }
+    }
+
+    companion object {
+        const val EXTRA_BOX_ID = "com.kyra2214.multbox.extra.BOX_ID"
+        const val EXTRA_URL = "com.kyra2214.multbox.extra.URL"
+        const val EXTRA_PROVIDER_KEY = "com.kyra2214.multbox.extra.PROVIDER_KEY"
+        const val EXTRA_BOX_NAME = "com.kyra2214.multbox.extra.BOX_NAME"
+        const val EXTRA_SCROLL_X = "com.kyra2214.multbox.extra.SCROLL_X"
+        const val EXTRA_SCROLL_Y = "com.kyra2214.multbox.extra.SCROLL_Y"
+        const val EXTRA_THIRD_PARTY_COOKIES = "com.kyra2214.multbox.extra.THIRD_PARTY_COOKIES"
+
+        fun isSafeHttpsUrl(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            val uri = Uri.parse(url)
+            return uri.scheme.equals("https", ignoreCase = true) &&
+                !uri.host.isNullOrBlank() &&
+                uri.userInfo == null
+        }
+    }
+}
+
+class IsolatedBoxActivity0 : IsolatedBoxActivity(0)
+class IsolatedBoxActivity1 : IsolatedBoxActivity(1)
+class IsolatedBoxActivity2 : IsolatedBoxActivity(2)
+class IsolatedBoxActivity3 : IsolatedBoxActivity(3)

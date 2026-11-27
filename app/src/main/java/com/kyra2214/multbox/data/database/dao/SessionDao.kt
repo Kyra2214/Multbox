@@ -19,4 +19,7 @@ interface SessionDao {
 
     @Query("DELETE FROM box_sessions WHERE boxId = :boxId")
     suspend fun deleteByBoxId(boxId: String): Int
+
+    @Query("SELECT COUNT(*) FROM box_sessions")
+    suspend fun count(): Int
 }

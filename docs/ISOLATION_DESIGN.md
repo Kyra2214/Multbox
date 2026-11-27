@@ -43,7 +43,57 @@ Cada Box mantém `profileGeneration`. O nome do perfil deriva do ID imutável e 
 
 ## Comportamento quando Multi-Profile não está disponível
 
-O dashboard consulta a capacidade do provedor WebView instalado e apresenta pacote/versão quando `MULTI_PROFILE` não está disponível. A ação Abrir fica desabilitada nesse estado. O app não cria uma WebView no perfil Default como fallback, evitando que duas Boxes compartilhem cookies ou armazenamento por acidente. Atualizar o Android System WebView/provedor e reabrir o app permite reavaliar a capacidade. O fallback multi-processo ainda não foi implementado; ele permanece uma decisão técnica separada e não é ativado sem prova de necessidade.
+O dashboard consulta a capacidade do provedor WebView instalado e apresenta pacote/versão quando `MULTI_PROFILE` não está disponível. Nesse estado, Abrir lança a Box em um worker isolado (até 4 Boxes), conforme as seções do fallback multi-processo abaixo. O app nunca cria uma WebView no perfil Default compartilhado no processo principal, evitando que duas Boxes compartilhem cookies ou armazenamento por acidente. Atualizar o Android System WebView/provedor e reabrir o app permite reavaliar a capacidade.
+
+## Fallback por processo: sufixo de dados (parcial)
+
+Implementado:
+- `core/isolation/WorkerProcessSlot`: pool finito (`MAX_SLOTS = 4`). Cada slot tem nome de processo `:multbox_worker_N` e sufixo `multbox_worker_N`, sem compartilhamento entre slots; nomes não canônicos (`01`, `+1`) são rejeitados.
+- `platform/webview/WebViewDataDirectoryConfigurator`: chama `WebView.setDataDirectorySuffix()` somente quando o processo atual é um worker declarado. O processo principal não recebe sufixo e continua usando Multi-Profile.
+- `MultboxApplication.onCreate()` executa a configuração antes de qualquer componente poder inicializar `android.webkit`. Se o sufixo falhar (`IllegalStateException`/`IllegalArgumentException`), o resultado é `Failed` e `isSafeForWebView()` retorna `false`; o processo não deve criar WebViews.
+
+Workers e alocação (implementados):
+- Manifesto: `IsolatedBoxActivity0..3`, cada uma com `android:process=":multbox_worker_N"`, `taskAffinity` próprio e `launchMode="singleTask"`.
+- `IsolatedBoxActivity` só cria a WebView se o processo corresponde ao slot esperado e o sufixo foi aplicado (`Configured`); carrega somente HTTPS sem credenciais, cancela erros SSL, não concede permissões web, descarrega cookies no `onPause` e, ao finalizar, encerra o processo para liberar o diretório.
+- `WorkerSlotAllocator`: o diretório de dados pertence ao slot, não à Box; portanto o vínculo Box→slot é **permanente** (persistido em SharedPreferences, apenas no processo principal). Com 4 slots, no máximo 4 Boxes usam o fallback; a quinta recebe `PoolExhausted`. Não há reaproveitamento de slot entre Boxes.
+- `release(boxId)` marca o slot como sujo; ele só volta ao pool após `confirmWiped(slot)`, evitando que outra Box herde cookies/armazenamento.
+- A redefinição de geração do perfil não existe no fallback: depende de apagar o diretório do slot.
+
+Integração (implementada):
+- Sem MULTI_PROFILE, o dashboard deixa de bloquear Abrir: usa `IsolatedBoxLauncher` com a URL inicial da Box (ou do provedor). Sem slot livre, mostra "Limite de Boxes isoladas atingido". A rota `box/{id}` (Compose, Multi-Profile) continua bloqueada nesse cenário; o perfil Default nunca é usado.
+- `IsolatedSlotDataCleaner` substitui o cleaner Multi-Profile quando a capacidade falta. Redefinir e desconectar apagam os dados do slot mantendo o vínculo; excluir a Box chama `releaseSlot`, que libera o slot só após apagar os dados.
+- Os dados são localizados por nome (`<sufixo>` ou `*_<sufixo>`) sob dados/cache/code_cache do app, profundidade máxima 3, sem seguir links simbólicos. Suposição: o layout exato dos diretórios do Chromium varia por versão; a remoção efetiva deve ser conferida na validação final. Se o worker do slot estiver em execução, a limpeza é recusada; se a remoção falhar, o slot permanece reservado.
+- Caso limite não tratado: se o provedor passar a oferecer MULTI_PROFILE depois de existirem Boxes vinculadas a slots, os dados antigos do slot não são migrados nem apagados automaticamente.
+
+IPC de snapshots (implementado):
+- `IsolatedSessionService` (processo principal, `exported=false`) expõe um Binder com uma transação one-way. O worker (`IsolatedSessionClient`) envia boxId, URL, título e rolagem ao terminar páginas e em `onPause`.
+- O serviço mapeia o pid do chamador (`Binder.getCallingPid()`) ao nome do processo e, portanto, ao slot; `IsolatedSnapshotValidator` só aceita o payload se esse slot for o vinculado à Box, a URL for HTTPS sem credenciais (≤4096), o título for truncado (≤512) e a rolagem estiver em faixa válida. O processo principal grava via `SessionManager` (debounce e mutex por Box).
+- Ao reabrir, o dashboard lê o snapshot e passa URL e rolagem ao worker, que restaura a rolagem na primeira página carregada.
+- Suposições: a rolagem é restaurada após `onPageFinished` (pode divergir em páginas dinâmicas); o `runningAppProcesses` do Android pode omitir o chamador, caso em que o snapshot é descartado.
+
+Downloads, permissões e arquivos no worker (implementado, `IsolatedBoxWebFeatures`):
+- Não exigem IPC: tudo ocorre no worker, e os cookies não saem do processo (o download usa o `CookieManager` do processo, que pertence ao diretório do slot; `WebDownloadClient` é reutilizado).
+- Download: somente HTTPS sem credenciais, confirmação em diálogo, destino escolhido via SAF (`ACTION_CREATE_DOCUMENT`), referer só da mesma origem.
+- Câmera, microfone e localização: concedidos apenas à origem HTTPS exibida, após diálogo e permissão de runtime do Android; qualquer outra origem é negada. A localização não é lembrada pela WebView (`retain = false`).
+- Seletor de arquivos: aberto só quando a página o solicita; callback cancelado ao fechar a Box ou ao iniciar outro.
+- Limitação: os diálogos são nativos simples (sem o estilo Compose do modo principal).
+
+Captura de contexto no worker (implementado, `IsolatedContextCapture`):
+- Só ocorre ao tocar em "Gerar contexto" na barra do worker. Reutiliza o extrator Venice, o validador, a captura bruta e o `ContextEngine`; o Markdown é composto no worker com metadados mínimos (nome da Box) e nada é salvo automaticamente.
+- O usuário revê a prévia (truncada a 30.000 caracteres na tela; o texto completo é usado nas ações) e escolhe Copiar, Compartilhar ou Salvar .md (SAF).
+- A inspeção do DOM real da Venice continua pendente de validação; o probe de DOM (diagnóstico) não está exposto no worker.
+
+Identidade de conta e autenticação Google no worker (implementado):
+- A associação de conta por Box e o estado de sessão (manual) ficam no dashboard, no processo principal, e valem para qualquer modo de isolamento; o worker não os duplica.
+- Em rotas Google de login incorporado, o worker mostra o mesmo aviso (`GoogleSignInCompatibility.USER_GUIDANCE`) sem bypass, com "Continuar na Box" ou "Abrir externamente" (a sessão pode não voltar para a Box).
+- URLs HTTP e outros esquemas nunca carregam na Box; esquemas permitidos só abrem externamente (`ExternalNavigationHandler`) após gesto direto do usuário.
+- Desconectar conta apaga os dados do slot (cleaner de fallback); a Box não pode estar aberta.
+
+Histórico de contexto via IPC (implementado):
+- "Salvar no histórico" envia Markdown, URL, título e nome do projeto (nome da Box) ao `IsolatedSessionService` (transação one-way). O serviço valida slot do chamador == slot da Box, URL HTTPS segura e tamanho ≤ 250.000 caracteres (limite seguro do buffer do Binder), grava com `ContextVersionManager.saveImported` e indexa os links com `ProjectMemoryManager.addReferences`, como na importação do processo principal.
+- Limitações: documentos maiores só podem ser salvos como arquivo; o envio é one-way, então o worker informa o envio e não a confirmação de gravação; objetivo, regras e decisões de ProjectMemory só são editáveis na UI principal, onde o histórico salvo aparece.
+
+Nenhum requisito de código independente permanece pendente no fallback multi-processo; restam a validação prática e os pontos de suposição listados no TEST_PLAN.
 
 ## Limites ainda não comprovados
 

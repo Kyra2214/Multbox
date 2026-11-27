@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -67,6 +66,8 @@ fun BoxDashboardScreen(
     profileCapabilities: WebViewProfileCapabilities,
     onError: (String, String) -> Unit,
     onOpen: (String) -> Unit,
+    onOpenIsolated: (BoxProfile) -> Unit,
+    onBoxDeleted: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val profilesFlow = remember(repository) { repository.observeAll() }
@@ -83,8 +84,8 @@ fun BoxDashboardScreen(
     val selectBox = remember(repository, selectedBoxStore) {
         SelectBoxUseCase(selectedBoxStore)
     }
-    val deleteBox = remember(repository, profileDataCleaner, sessionRepository, accountRepository) {
-        DeleteBoxUseCase(repository, profileDataCleaner, sessionRepository, accountRepository)
+    val deleteBox = remember(repository, profileDataCleaner, sessionRepository, accountRepository, onBoxDeleted) {
+        DeleteBoxUseCase(repository, profileDataCleaner, sessionRepository, accountRepository, onBoxDeleted)
     }
     val disconnectAccount = remember(repository, accountRepository, sessionRepository, profileDataCleaner) {
         DisconnectAccountUseCase(repository, accountRepository, sessionRepository, profileDataCleaner)
@@ -109,10 +110,10 @@ fun BoxDashboardScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Isolamento de Boxes indisponível", style = MaterialTheme.typography.titleMedium)
-                    Text("O provedor Android System WebView instalado não oferece perfis múltiplos. O Multbox bloqueia a navegação em vez de compartilhar cookies entre Boxes.", style = MaterialTheme.typography.bodySmall)
+                    Text("Modo isolado por processo", style = MaterialTheme.typography.titleMedium)
+                    Text("O provedor Android System WebView instalado não oferece perfis múltiplos. As Boxes abrem em processos dedicados (até 4 Boxes), sem compartilhar cookies. Downloads, permissões e captura de contexto funcionam dentro de cada Box; regras e decisões do projeto só podem ser editadas no modo completo.", style = MaterialTheme.typography.bodySmall)
                     Text("Provedor: ${profileCapabilities.providerPackage ?: "desconhecido"} · versão: ${profileCapabilities.providerVersion ?: "desconhecida"}", style = MaterialTheme.typography.bodySmall)
-                    Text("Atualize o Android System WebView ou o navegador que fornece o WebView e abra o Multbox novamente.", style = MaterialTheme.typography.bodySmall)
+                    Text("Atualizar o Android System WebView habilita o modo completo.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -143,7 +144,7 @@ fun BoxDashboardScreen(
                         identityManager = identityManager,
                         providerRegistry = providerRegistry,
                         selected = profile.id == selectedBoxId,
-                        isolationAvailable = profileCapabilities.multiProfileSupported,
+                        isolationAvailable = true,
                         onSelect = {
                             scope.launch {
                                 if (!selectBox(profile.id)) {
@@ -153,7 +154,10 @@ fun BoxDashboardScreen(
                         },
                         onOpen = {
                             scope.launch {
-                                if (selectBox(profile.id)) onOpen(profile.id)
+                                if (selectBox(profile.id)) {
+                                    if (profileCapabilities.multiProfileSupported) onOpen(profile.id)
+                                    else onOpenIsolated(profile)
+                                }
                                 else onError("Box indisponível", "A Box selecionada não foi encontrada.")
                             }
                         },

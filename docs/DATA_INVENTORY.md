@@ -8,13 +8,17 @@
 - Account association: provider key, user-entered email/alias, authentication method and manually confirmed session status.
 - Context documents: project name, source URL, Markdown content, version and creation timestamp.
 
+## App preferences (app-private SharedPreferences)
+
+- `multbox_app_preferences`: theme mode (system/light/dark). No credentials, cookies, tokens or conversation content. Kept outside Room so it is readable even when the database needs recovery.
+
 ## WebView profile storage (app-private, profile-scoped)
 
 Each Box has a profile identity. The WebView provider stores that profile's cookies, web storage (including Local Storage and IndexedDB), cache, service worker data and website authentication state.
 
 ## Temporary and user-selected files
 
-- Shared Markdown files are temporarily written under the app cache and exposed with FileProvider read grants.
+- Shared Markdown files are temporarily written under the app cache (`context_exports`) and exposed with FileProvider read grants. Settings > Armazenamento removes only these temporary copies, after explicit confirmation; saved contexts and files exported by the user are not affected.
 - Exported Markdown is written only to the destination explicitly selected by the user.
 - Imported Markdown is read only after the user selects a document.
 - Clipboard content is written only after the user presses Copy.

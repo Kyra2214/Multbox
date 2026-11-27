@@ -19,7 +19,8 @@ class DeleteBoxUseCase(
     private val repository: BoxRepository,
     private val profileDataCleaner: BoxProfileDataCleaner,
     private val sessionRepository: SessionRepository,
-    private val accountRepository: AccountAssociationRepository
+    private val accountRepository: AccountAssociationRepository,
+    private val onMetadataDeleted: ((String) -> Unit)? = null
 ) {
     suspend operator fun invoke(
         id: String,
@@ -47,6 +48,8 @@ class DeleteBoxUseCase(
             } else {
                 sessionRepository.deleteSnapshot(id)
                 accountRepository.deleteForBox(id)
+                // Frees an isolated worker slot (fallback strategy) only after its data was wiped.
+                onMetadataDeleted?.invoke(id)
                 DeleteBoxResult.Deleted
             }
         } catch (cancelled: CancellationException) {

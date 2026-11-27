@@ -35,3 +35,18 @@ The default profile policy blocks mixed content, file access, content access, fi
 ## Database and cleanup safety
 
 A startup SQLite integrity check gates access to the main UI. Corrupt or unavailable databases are not automatically deleted or recreated. Box profile deletion is considered accepted only when ProfileStore.deleteProfile() returns true; the provider may finish physical disk cleanup asynchronously. Session and lifecycle persistence errors are surfaced instead of cancelling shared application scopes.
+
+## Settings and privacy dashboard
+
+- Settings (AppShell) offers theme preference, a read-only privacy summary, storage information and app/WebView information.
+- The privacy summary shows only record counts (Boxes, navigation snapshots, account associations, saved contexts, project memories/references, provider DOM fingerprints); it never reads or displays record content, cookies or tokens.
+- WebView profile data size is not measured because the WebView provider owns that storage; the screen says so instead of presenting an estimate.
+- The only destructive action in Settings is clearing temporary share copies, which requires confirmation.
+
+## Session expiry hint
+
+The app inspects only the URL of the page the user is viewing (never page content, cookies or tokens). If an account marked as connected lands on a provider login-like address, the app asks whether to mark the session as expired. The status is never changed automatically and no data is deleted.
+
+## Cookie controls
+
+Third-party cookies are off by default and can be enabled in Settings. The choice is applied when a Box WebView is created (profile CookieManager in the main process; the worker receives it as a launch extra). Cookies stay scoped to each Box's profile or worker data directory.

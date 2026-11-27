@@ -20,7 +20,7 @@ class BoxLifecycleManager(
 
     suspend fun updateActiveLimit(limit: Int) {
         safely {
-            resources.updateLimit(limit).forEach(::suspendRecord)
+            resources.updateLimit(limit).forEach { suspendRecord(it) }
         }
     }
 
@@ -28,7 +28,7 @@ class BoxLifecycleManager(
         scope.launch {
             safely {
                 val evicted = resources.acquire(boxId)
-                evicted.forEach(::suspendRecord)
+                evicted.forEach { suspendRecord(it) }
 
                 val profile = repository.findById(boxId) ?: run {
                     resources.release(boxId)

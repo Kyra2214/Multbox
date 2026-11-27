@@ -16,6 +16,34 @@ class WebViewCompatibilityConfigurator {
         webView: WebView,
         policy: SiteCompatibilityPolicy = SiteCompatibilityPolicy()
     ) {
+        applySettings(webView, policy)
+
+        // Apply cookie policy to this WebView profile, never to a process-wide
+        // default CookieManager shared by unrelated browser profiles.
+        val profileCookieManager = WebViewCompat.getProfile(webView).cookieManager
+        profileCookieManager.setAcceptCookie(true)
+        profileCookieManager.setAcceptThirdPartyCookies(
+            webView,
+            policy.thirdPartyCookiesEnabled
+        )
+    }
+
+    /**
+     * Configuration for a WebView in an isolated worker process (fallback strategy).
+     * The process-wide CookieManager is safe here because the process owns a dedicated
+     * data directory (see WebViewDataDirectoryConfigurator). Must not be used in the main process.
+     */
+    fun configureForIsolatedProcess(
+        webView: WebView,
+        policy: SiteCompatibilityPolicy = SiteCompatibilityPolicy()
+    ) {
+        applySettings(webView, policy)
+        val cookieManager = android.webkit.CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(webView, policy.thirdPartyCookiesEnabled)
+    }
+
+    private fun applySettings(webView: WebView, policy: SiteCompatibilityPolicy) {
         webView.settings.apply {
             javaScriptEnabled = policy.javaScriptEnabled
             domStorageEnabled = policy.domStorageEnabled
@@ -38,14 +66,5 @@ class WebViewCompatibilityConfigurator {
             displayZoomControls = false
             cacheMode = WebSettings.LOAD_DEFAULT
         }
-
-        // Apply cookie policy to this WebView profile, never to a process-wide
-        // default CookieManager shared by unrelated browser profiles.
-        val profileCookieManager = WebViewCompat.getProfile(webView).cookieManager
-        profileCookieManager.setAcceptCookie(true)
-        profileCookieManager.setAcceptThirdPartyCookies(
-            webView,
-            policy.thirdPartyCookiesEnabled
-        )
     }
 }

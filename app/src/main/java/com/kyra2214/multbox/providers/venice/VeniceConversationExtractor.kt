@@ -43,7 +43,7 @@ object VeniceConversationExtractor {
               if (node.nodeType === Node.TEXT_NODE) return normalize(node.nodeValue);
               if (node.nodeType !== Node.ELEMENT_NODE) return '';
               const element = node;
-              const tag = element.tagName;
+              const tag = element.tagName.toUpperCase();
               if (['SCRIPT', 'STYLE', 'BUTTON', 'INPUT', 'TEXTAREA', 'SVG'].includes(tag)) return '';
               if (element.isContentEditable || element.getAttribute('aria-hidden') === 'true') return '';
               if (tag === 'PRE') {
@@ -80,19 +80,27 @@ object VeniceConversationExtractor {
           }
 
           const messages = candidates.map((element, index) => {
+            // Role detection: look at the element itself first, then up to three ancestors, and
+            // stop at the first level that names a role. Whole-word matching avoids false hits such
+            // as "bottom" or "username".
+            const userPattern = /(^|[^a-z])(user|human)([^a-z]|$)/;
+            const assistantPattern = /(^|[^a-z])(assistant|bot)([^a-z]|$)/;
             let ancestor = element;
             let marker = '';
-            for (let depth = 0; ancestor && depth < 4; depth++, ancestor = ancestor.parentElement) {
-              marker += ' ' + markerOf(ancestor);
-            }
-            const lower = marker.toLowerCase();
             let role = 'UNKNOWN';
-            if (lower.includes('user')) role = 'USER';
-            else if (lower.includes('assistant') || lower.includes('bot')) role = 'ASSISTANT';
+            for (let depth = 0; ancestor && depth < 4; depth++, ancestor = ancestor.parentElement) {
+              const own = markerOf(ancestor);
+              marker += ' ' + own;
+              if (role !== 'UNKNOWN') continue;
+              const isUser = userPattern.test(own);
+              const isAssistant = assistantPattern.test(own);
+              if (isUser && !isAssistant) role = 'USER';
+              else if (isAssistant && !isUser) role = 'ASSISTANT';
+            }
             const content = toMarkdown(element);
             return {
               id: element.getAttribute('data-message-id') ||
-                element.getAttribute('data-testid') + '-' + index,
+                (element.getAttribute('data-testid') || 'message') + '-' + index,
               role: role,
               contentMarkdown: content,
               order: index,

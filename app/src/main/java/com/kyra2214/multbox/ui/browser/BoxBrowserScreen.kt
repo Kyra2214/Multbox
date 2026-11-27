@@ -76,6 +76,10 @@ import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
 import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
+import com.kyra2214.multbox.core.identity.AccountSessionStatus
+import com.kyra2214.multbox.core.identity.IdentityManager
+import com.kyra2214.multbox.core.settings.PreferencesStore
+import com.kyra2214.multbox.core.identity.SessionExpiryDetector
 import com.kyra2214.multbox.platform.browser.RawPageCaptureParser
 import com.kyra2214.multbox.platform.browser.RawPageCaptureScript
 import com.kyra2214.multbox.platform.files.ContextFileShareManager
@@ -121,6 +125,8 @@ fun BoxBrowserScreen(
     contextRepository: ContextRepository,
     projectMemoryManager: ProjectMemoryManager,
     domFingerprintManager: DomFingerprintManager,
+    identityManager: IdentityManager,
+    preferencesStore: PreferencesStore,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -257,6 +263,8 @@ fun BoxBrowserScreen(
             contextRepository = contextRepository,
             projectMemoryManager = projectMemoryManager,
             domFingerprintManager = domFingerprintManager,
+            identityManager = identityManager,
+            preferencesStore = preferencesStore,
             isForeground = isForeground,
             onError = onError,
             modifier = modifier
@@ -274,6 +282,8 @@ private fun BrowserWorkspace(
     contextRepository: ContextRepository,
     projectMemoryManager: ProjectMemoryManager,
     domFingerprintManager: DomFingerprintManager,
+    identityManager: IdentityManager,
+    preferencesStore: PreferencesStore,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
@@ -304,6 +314,8 @@ private fun BrowserWorkspace(
     var pendingContextMetadata by remember(profile.id) { mutableStateOf<ContextMetadata?>(null) }
     var pendingContextDocument by remember(profile.id) { mutableStateOf<ContextDocument?>(null) }
     var pendingExportMarkdown by remember(profile.id) { mutableStateOf<String?>(null) }
+    var isEditingContext by remember(profile.id) { mutableStateOf(false) }
+    var contextEditDraft by remember(profile.id) { mutableStateOf("") }
     var pendingWebDownload by remember(profile.id) { mutableStateOf<WebDownloadRequest?>(null) }
     var downloadAwaitingDestination by remember(profile.id) { mutableStateOf<WebDownloadRequest?>(null) }
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
@@ -323,6 +335,18 @@ private fun BrowserWorkspace(
 
     LaunchedEffect(browserState.currentUrl) {
         if (browserState.currentUrl.isNotBlank()) address = browserState.currentUrl
+    }
+
+    val appPreferences by preferencesStore.preferences.collectAsState()
+    var expiryHintUrl by remember(profile.id) { mutableStateOf<String?>(null) }
+    var dismissedExpiryUrl by remember(profile.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(browserState.currentUrl, browserState.isLoading) {
+        val url = browserState.currentUrl
+        if (browserState.isLoading || url.isBlank() || url == dismissedExpiryUrl) return@LaunchedEffect
+        val domains = providerRegistry.get(profile.providerKey)?.domains.orEmpty()
+        val status = runCatching { identityManager.getAssociation(profile.id, profile.providerKey)?.sessionStatus }
+            .getOrNull()
+        if (SessionExpiryDetector.shouldPrompt(status, url, domains)) expiryHintUrl = url
     }
 
     val mediaPermissionLauncher = rememberLauncherForActivityResult(
@@ -671,6 +695,7 @@ private fun BrowserWorkspace(
         }
 
         BoxWebViewHost(
+            thirdPartyCookiesEnabled = appPreferences.thirdPartyCookiesEnabled,
             boxId = profile.id,
             profileGeneration = profile.profileGeneration,
             initialUrl = snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl,
@@ -826,6 +851,28 @@ private fun BrowserWorkspace(
         )
     }
 
+    expiryHintUrl?.let { hintUrl ->
+        AlertDialog(
+            onDismissRequest = { dismissedExpiryUrl = hintUrl; expiryHintUrl = null },
+            title = { Text("A sessão pode ter expirado") },
+            text = { Text("Você marcou esta conta como conectada, mas a página atual parece ser de login. Deseja marcar a sessão como expirada? Nada é apagado; você pode alterar o estado depois no painel da Box.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    expiryHintUrl = null
+                    dismissedExpiryUrl = hintUrl
+                    scope.launch {
+                        runCatching {
+                            identityManager.setSessionStatus(profile.id, profile.providerKey, AccountSessionStatus.EXPIRED)
+                        }.onFailure { onError("Não foi possível atualizar a sessão", it.message ?: "Erro desconhecido.") }
+                    }
+                }) { Text("Marcar como expirada") }
+            },
+            dismissButton = {
+                TextButton(onClick = { dismissedExpiryUrl = hintUrl; expiryHintUrl = null }) { Text("Manter conectada") }
+            }
+        )
+    }
+
     googleAuthUrl?.let { authUrl ->
         AlertDialog(
             onDismissRequest = { googleAuthUrl = null },
@@ -943,8 +990,8 @@ private fun BrowserWorkspace(
 
     contextPreview?.let { markdown ->
         AlertDialog(
-            onDismissRequest = { contextPreview = null },
-            title = { Text("Prévia do contexto Markdown") },
+            onDismissRequest = { contextPreview = null; isEditingContext = false },
+            title = { Text(if (isEditingContext) "Editar contexto Markdown" else "Prévia do contexto Markdown") },
             text = {
                 Column(
                     modifier = Modifier
@@ -960,14 +1007,44 @@ private fun BrowserWorkspace(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    SelectionContainer {
-                        Text(markdown, style = MaterialTheme.typography.bodySmall)
+                    if (isEditingContext) {
+                        OutlinedTextField(
+                            value = contextEditDraft,
+                            onValueChange = { if (it.length <= MAX_IMPORT_CHARACTERS) contextEditDraft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Markdown") }
+                        )
+                        Text(
+                            "Suas edições valem para copiar, exportar, compartilhar e salvar. A captura original não é alterada.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        SelectionContainer {
+                            Text(markdown, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (isEditingContext) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(
+                            enabled = contextEditDraft.isNotBlank(),
+                            onClick = {
+                                val edited = contextEditDraft
+                                pendingContextDocument = pendingContextDocument?.copy(markdown = edited)
+                                contextPreview = edited
+                                isEditingContext = false
+                            }
+                        ) { Text("Aplicar edição") }
+                        TextButton(onClick = { isEditingContext = false }) { Text("Descartar edição") }
+                    }
+                } else Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = {
+                            contextEditDraft = markdown
+                            isEditingContext = true
+                        }) { Text("Editar") }
                         TextButton(onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(ClipData.newPlainText("Contexto Multbox", markdown))

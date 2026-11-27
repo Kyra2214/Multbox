@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
+import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.files.WebDownloadRequest
@@ -54,6 +55,7 @@ fun BoxWebViewHost(
     onExternalNavigation: (String) -> Unit,
     onGoogleAuthDetected: (String) -> Unit,
     onError: (String, String) -> Unit,
+    thirdPartyCookiesEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -88,7 +90,10 @@ fun BoxWebViewHost(
             candidate = created
             created.apply {
                 var restoredScroll = false
-                WebViewCompatibilityConfigurator().configure(this)
+                WebViewCompatibilityConfigurator().configure(
+                    this,
+                    SiteCompatibilityPolicy(thirdPartyCookiesEnabled = thirdPartyCookiesEnabled)
+                )
                 val profileCookieManager = WebViewCompat.getProfile(this).cookieManager
                 setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                     val downloadUri = Uri.parse(url)
@@ -278,7 +283,8 @@ fun BoxWebViewHost(
                     }
 
                     override fun onPermissionRequestCanceled(request: PermissionRequest?) {
-                        request?.deny()
+                        // The request was already cancelled by the page; a late deny() may throw.
+                        runCatching { request?.deny() }
                     }
                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
                         controller.onProgressChanged(newProgress)

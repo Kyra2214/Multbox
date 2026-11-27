@@ -22,4 +22,7 @@ interface AccountAssociationDao {
 
     @Query("DELETE FROM box_accounts WHERE boxId = :boxId")
     suspend fun deleteForBox(boxId: String): Int
+
+    @Query("SELECT COUNT(*) FROM box_accounts")
+    suspend fun count(): Int
 }

@@ -197,8 +197,8 @@ A extração automática não será prometida para qualquer site. Cada plataform
 ### Fase 4 — Isolamento real
 - [ ] Validar o comportamento padrão de armazenamento WebView.
 - [x] Implementar diretórios/perfis isolados.
-- [ ] Implementar processos separados quando exigidos.
-- [ ] Configurar o sufixo de dados antes de criar WebViews.
+- [ ] Implementar processos separados quando exigidos. (parcial: 4 workers `IsolatedBoxActivity0..3` declarados com `android:process`, `WorkerSlotAllocator` com vínculo permanente Box→slot e `IsolatedBoxLauncher`; integrado ao dashboard (Abrir usa o worker quando falta MULTI_PROFILE), com limpeza/liberação do slot ao excluir, redefinir ou desconectar; IPC de snapshots de sessão implementado (URL, título e rolagem salvos pelo processo principal e restaurados ao reabrir); downloads, permissões web e seletor de arquivos funcionam dentro do worker; captura manual de contexto (Venice com fallback bruto; copiar, compartilhar e salvar .md) funciona no worker; aviso de autenticação Google e abertura externa explícita implementados no worker; a associação de conta por Box já é feita no dashboard (processo principal); o documento gerado no worker pode ser salvo no histórico (nova versão + índice de links) via IPC; regras/decisões de ProjectMemory continuam editáveis apenas na UI principal)
+- [ ] Configurar o sufixo de dados antes de criar WebViews. (parcial: `MultboxApplication` + `WebViewDataDirectoryConfigurator` aplicam o sufixo `multbox_worker_N` no início de processos worker, nunca no principal; workers já declarados no manifesto; falta apenas a comprovação prática na validação final)
 - [x] Implementar isolamento por perfil para cookies, cache, Local Storage, IndexedDB e Service Workers (comprovação prática pendente).
 - [ ] Comprovar que login em uma Box não aparece em outra.
 - [x] Implementar limpeza seletiva por Box e geração de perfil.
@@ -280,7 +280,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [ ] Testar Markdown com conversas longas, código e tabelas.
 - [ ] Testar importação em outro serviço.
 - [ ] Corrigir defeitos.
-- [ ] Gerar APK e documentar instalação.
+- [ ] Gerar APK e documentar instalação. (parcial: `docs/INSTALL.md` escrito; APK não gerado, exige Gradle/SDK)
 **Entrega:** primeira versão estável do Multbox.
 
 ### Fase 12 — Expansões futuras
@@ -359,7 +359,7 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 37% (estimativa de implementação; não representa aprovação de testes).
+**Progresso estimado:** 56% (estimativa de implementação; não representa aprovação de testes).
 
 **Implementado:** Fases 1–6 possuem fundação, BoxManager, BrowserEngine, downloads HTTPS confirmados pelo usuário com destino SAF e cookies do perfil, perfis AndroidX Multi-Profile, persistência, lifecycle e associação de contas. Snapshots agora serializam gravações e exclusões por Box para impedir ressurreição de estado obsoleto. O dashboard agora detecta ausência de MULTI_PROFILE, mostra o provedor/versão e bloqueia Abrir para não compartilhar o perfil Default. O dashboard e a entrada direta da Box bloqueiam a navegação sem MULTI_PROFILE, sem fallback ao perfil Default. A limpeza de perfil respeita a exclusão assíncrona da API, só confirma sucesso quando `deleteProfile()` retorna `true` e recusa ações destrutivas em Boxes ainda ativas. A comprovação prática do isolamento e os fluxos Google permanecem na validação final.
 
@@ -367,9 +367,19 @@ docs/
 
 **Implementado:** Fases 9–10 possuem importação/exportação/compartilhamento/versionamento Markdown, ProjectMemory/References, políticas de segurança, inventário de dados, diagnóstico e restauração explícita do banco com rollback.
 
-**Pendências de implementação:** avaliar necessidade real do fallback multi-processo; completar requisitos de código independentes ainda pendentes. **Pendências da validação final:** prova real de isolamento entre Boxes; inspeção e ajuste do DOM Venice; validação do login Google; revisão final dos fluxos de recuperação.
+**AppShell/Settings:** tela de Configurações com tema, painel de privacidade (somente contagens), armazenamento e informações do app; preferências em SharedPreferences (suposição registrada: sem migração do Room).
+
+**SessionExpiry:** aviso não destrutivo, por URL, quando uma conta marcada como conectada cai em página de login do provedor; confirmação manual obrigatória (heurística a validar com a Venice real).
+
+**CookieControls:** preferência de cookies de terceiros (desligada por padrão) nas Configurações, aplicada na criação da WebView, inclusive nos workers.
+
+**ContextWorkspace:** a prévia permite editar o Markdown antes de copiar, exportar, compartilhar ou salvar.
+
+**Fallback multi-processo (parcial):** `WorkerProcessSlot` define o pool finito de workers e `MultboxApplication` aplica `WebView.setDataDirectorySuffix()` apenas em processos worker, antes de qualquer uso de WebView; os 4 workers estão declarados no manifesto e são acionados pelo dashboard quando o provedor WebView não oferece MULTI_PROFILE.
+
+**Pendências de implementação:** validar na fase final todo o fallback multi-processo (nenhum requisito de código independente restante nesse item); completar requisitos de código independentes ainda pendentes. **Pendências da validação final:** prova real de isolamento entre Boxes; inspeção e ajuste do DOM Venice; validação do login Google; revisão final dos fluxos de recuperação.
 
 **Próxima etapa:** concluir os itens de implementação ainda pendentes no Roadmap. A Fase 11 (testes, build e APK) só será executada depois da conclusão de toda a implementação. A Fase 12 permanece expansão futura após estabilização do MVP.
 
-**Restrições de execução:** não executar testes, builds ou validações antecipadamente. Não gerar ZIP do projeto; o trabalho é mantido diretamente no GitHub.
+**Restrições de execução:** não executar testes, builds ou validações antecipadamente. O PROMPT MESTRE 3.0 (instrução atual do usuário, hierarquia superior a este README) exige ZIP completo sequencial `MULTBOX_CHECKPOINT_NNN.zip` após cada submódulo; esta restrição antiga foi substituída.
 Consulte `CHANGELOG.md` e `RESUME_SESSION.md` para o histórico e o estado de retomada.

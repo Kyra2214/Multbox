@@ -27,4 +27,10 @@ interface ProjectMemoryDao {
 
     @Query("DELETE FROM project_references WHERE id = :id")
     suspend fun deleteReference(id: String): Int
+
+    @Query("SELECT COUNT(*) FROM project_memory")
+    suspend fun countMemories(): Int
+
+    @Query("SELECT COUNT(*) FROM project_references")
+    suspend fun countReferences(): Int
 }

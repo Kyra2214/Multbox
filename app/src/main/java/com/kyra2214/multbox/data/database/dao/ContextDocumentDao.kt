@@ -26,4 +26,7 @@ interface ContextDocumentDao {
 
     @Query("DELETE FROM context_documents WHERE boxId = :boxId")
     suspend fun deleteForBox(boxId: String): Int
+
+    @Query("SELECT COUNT(*) FROM context_documents")
+    suspend fun count(): Int
 }

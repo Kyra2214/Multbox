@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
@@ -48,6 +49,8 @@ import com.kyra2214.multbox.core.context.ProjectMemoryManager
 import com.kyra2214.multbox.core.error.AppErrorController
 import com.kyra2214.multbox.core.identity.IdentityManager
 import com.kyra2214.multbox.core.provider.ProviderRegistry
+import com.kyra2214.multbox.core.settings.PreferencesStore
+import com.kyra2214.multbox.core.settings.SharedPreferencesPreferencesStore
 import com.kyra2214.multbox.core.provider.DomFingerprintManager
 import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.data.database.DatabaseHealthMonitor
@@ -61,21 +64,31 @@ import com.kyra2214.multbox.data.repository.RoomBoxRepository
 import com.kyra2214.multbox.data.repository.RoomContextRepository
 import com.kyra2214.multbox.data.repository.RoomProjectMemoryRepository
 import com.kyra2214.multbox.data.repository.RoomDomFingerprintRepository
+import com.kyra2214.multbox.data.repository.RoomLocalDataSummaryReader
 import com.kyra2214.multbox.data.repository.RoomSessionRepository
+import com.kyra2214.multbox.core.isolation.SharedPreferencesWorkerSlotStore
+import com.kyra2214.multbox.core.isolation.WorkerSlotAllocator
+import com.kyra2214.multbox.platform.processes.IsolatedBoxLauncher
+import com.kyra2214.multbox.platform.processes.IsolatedLaunchResult
+import com.kyra2214.multbox.platform.processes.IsolatedSlotDataCleaner
 import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.platform.webview.WebViewProfileCapabilityReader
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
+import com.kyra2214.multbox.ui.settings.SettingsScreen
 import com.kyra2214.multbox.ui.theme.MultboxTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val preferencesStore by lazy { SharedPreferencesPreferencesStore(applicationContext) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MultboxTheme {
-                MultboxNavigation()
+            val preferences by preferencesStore.preferences.collectAsState()
+            MultboxTheme(themeMode = preferences.themeMode) {
+                MultboxNavigation(preferencesStore)
             }
         }
     }
@@ -83,7 +96,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MultboxNavigation() {
+private fun MultboxNavigation(preferencesStore: PreferencesStore) {
     val navController = rememberNavController()
     val errorController = remember { AppErrorController() }
     val currentError by errorController.currentError.collectAsState()
@@ -123,12 +136,22 @@ private fun MultboxNavigation() {
     val sessionManager = remember(sessionRepository, compositionScope) {
         SessionManager(sessionRepository, compositionScope)
     }
-    val resourceManager = remember { BoxResourceManager(maxActiveBoxes = 1) }
+    val resourceManager = remember { BoxResourceManager(initialMaxActiveBoxes = 1) }
     val lifecycleManager = remember(repository, resourceManager, compositionScope) {
         BoxLifecycleManager(repository, resourceManager, compositionScope)
     }
-    val profileDataCleaner = remember { WebViewProfileDataCleaner() }
     val profileCapabilities = remember { WebViewProfileCapabilityReader.inspect() }
+    val workerSlotAllocator = remember(context) {
+        WorkerSlotAllocator(SharedPreferencesWorkerSlotStore(context))
+    }
+    val isolatedSlotCleaner = remember(context, workerSlotAllocator) {
+        IsolatedSlotDataCleaner(context, workerSlotAllocator)
+    }
+    val isolatedBoxLauncher = remember(workerSlotAllocator) { IsolatedBoxLauncher(workerSlotAllocator) }
+    // Without MULTI_PROFILE, Boxes live in isolated worker processes and their data is wiped per slot.
+    val profileDataCleaner = remember(profileCapabilities, isolatedSlotCleaner) {
+        if (profileCapabilities.multiProfileSupported) WebViewProfileDataCleaner() else isolatedSlotCleaner
+    }
     val selectedBoxStore = remember(repository, sessionRepository) {
         SelectedBoxStore(repository, sessionRepository)
     }
@@ -222,7 +245,19 @@ private fun MultboxNavigation() {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Multbox") }) },
+        topBar = {
+            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+            TopAppBar(
+                title = { Text("Multbox") },
+                actions = {
+                    if (databaseHealth == DatabaseHealthResult.Healthy && currentRoute != "settings") {
+                        TextButton(onClick = { navController.navigate("settings") }) {
+                            Text("Configurações")
+                        }
+                    }
+                }
+            )
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { contentPadding ->
         when (val health = databaseHealth) {
@@ -249,7 +284,49 @@ private fun MultboxNavigation() {
                         providerRegistry = providerRegistry,
                         profileCapabilities = profileCapabilities,
                         onError = errorController::report,
-                        onOpen = { boxId -> navController.navigate("box/$boxId") }
+                        onOpen = { boxId -> navController.navigate("box/$boxId") },
+                        onOpenIsolated = { box ->
+                            compositionScope.launch {
+                            val snapshot = runCatching { sessionRepository.getSnapshot(box.id) }.getOrNull()
+                                ?.takeIf { com.kyra2214.multbox.core.isolation.IsolatedSnapshotValidator.isSafeHttpsUrl(it.lastUrl) }
+                            val url = snapshot?.lastUrl ?: box.startUrl ?: providerRegistry.get(box.providerKey)?.startUrl
+                            if (url == null) {
+                                errorController.report("Box sem endereço inicial", "Defina um site inicial para abrir esta Box.")
+                            } else {
+                                when (val result = isolatedBoxLauncher.launch(
+                                    context, box.id, url, box.providerKey, box.displayName,
+                                    snapshot?.scrollX ?: 0, snapshot?.scrollY ?: 0,
+                                    preferencesStore.preferences.value.thirdPartyCookiesEnabled
+                                )) {
+                                    is IsolatedLaunchResult.Launched -> Unit
+                                    IsolatedLaunchResult.PoolExhausted -> errorController.report(
+                                        "Limite de Boxes isoladas atingido",
+                                        "O modo por processo suporta até 4 Boxes. Exclua uma Box ou atualize o Android System WebView."
+                                    )
+                                    is IsolatedLaunchResult.Rejected -> errorController.report(
+                                        "Não foi possível abrir a Box isolada", result.reason
+                                    )
+                                }
+                            }
+                            }
+                        },
+                        onBoxDeleted = { boxId ->
+                            if (!profileCapabilities.multiProfileSupported && !isolatedSlotCleaner.releaseSlot(boxId)) {
+                                errorController.report(
+                                    "Slot isolado não liberado",
+                                    "Os dados do slot não puderam ser apagados; ele permanece reservado e não será reutilizado."
+                                )
+                            }
+                        }
+                    )
+                }
+                composable("settings") {
+                    SettingsScreen(
+                        preferencesStore = preferencesStore,
+                        summaryReader = remember(database) { RoomLocalDataSummaryReader(database) },
+                        profileCapabilities = profileCapabilities,
+                        onBack = { navController.popBackStack() },
+                        onError = errorController::report
                     )
                 }
                 composable(
@@ -267,6 +344,8 @@ private fun MultboxNavigation() {
                         contextRepository = contextRepository,
                         projectMemoryManager = projectMemoryManager,
                         domFingerprintManager = domFingerprintManager,
+                        identityManager = identityManager,
+                        preferencesStore = preferencesStore,
                         onError = errorController::report
                     )
                 }

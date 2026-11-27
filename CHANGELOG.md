@@ -273,3 +273,92 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 ### 2026-11-27 (ordem de restauração de sessão)
 - A entrada na Box aguarda a conclusão do snapshot pendente antes de ler o estado persistido, evitando restaurar URL/rolagem anteriores enquanto o salvamento do fechamento ainda está em andamento.
 - Nenhum teste ou build foi executado.
+
+### 2026-11-27 (sufixo de dados por processo worker)
+- Criado `WorkerProcessSlot`: pool finito de 4 slots com nome de processo e sufixo de dados determinísticos e únicos.
+- Criado `WebViewDataDirectoryConfigurator` e `MultboxApplication`: `WebView.setDataDirectorySuffix()` é aplicado no início de processos worker, antes de qualquer uso de WebView; o processo principal não é alterado.
+- Registrada `MultboxApplication` no manifesto.
+- Parcial: workers (`android:process`), IPC e alocação Box→slot continuam pendentes. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (workers isolados e alocação Box→slot)
+- Declarados `IsolatedBoxActivity0..3` com `android:process` próprio e `taskAffinity` único; cada uma valida o slot do processo e o sufixo antes de criar a WebView.
+- Criados `WorkerSlotAllocator`, `WorkerSlotState`, `SharedPreferencesWorkerSlotStore` e `IsolatedBoxLauncher`: vínculo permanente Box→slot, slot liberado só após confirmação de limpeza, `PoolExhausted` quando não há slot.
+- `WebViewCompatibilityConfigurator.configureForIsolatedProcess` aplica a política de cookies ao CookieManager do processo worker; o caminho Multi-Profile permanece inalterado.
+- Pendente: integração ao dashboard, limpeza do diretório do slot e IPC. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (integração do fallback ao dashboard e à exclusão)
+- Dashboard: sem MULTI_PROFILE, Abrir lança a Box no worker isolado; aviso atualizado para "Modo isolado por processo" (limite de 4 Boxes).
+- Criados `WorkerProcessInspector` e `IsolatedSlotDataCleaner`; o cleaner correto é escolhido por capacidade em `MainActivity`.
+- `DeleteBoxUseCase` aceita callback pós-exclusão para liberar o slot somente após apagar os dados; slot com falha de limpeza permanece reservado.
+- Pendente: IPC (downloads, permissões, snapshots, contexto) nos workers. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (IPC de snapshots dos workers)
+- Criados `IsolatedSessionService`, `IsolatedSessionClient` e `IsolatedSnapshotValidator`: workers enviam URL, título e rolagem ao processo principal por Binder one-way; o chamador é validado por pid→slot→Box.
+- `IsolatedBoxActivity` envia snapshots ao concluir páginas e em `onPause`, e restaura a rolagem; o dashboard reabre a Box na última URL HTTPS segura.
+- Pendente: IPC de downloads, permissões, arquivos, contexto e identidade. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (plano de testes da validação final)
+- Criado `docs/TEST_PLAN.md`, que consolida as validações transferidas para a Fase 11 (build, isolamento, fallback multi-processo, Google, Venice, MVP). Nenhum item foi executado.
+
+### 2026-11-27 (downloads, permissões e arquivos nos workers)
+- Criado `IsolatedBoxWebFeatures`: download HTTPS confirmado com destino SAF reutilizando `WebDownloadClient` e o `CookieManager` do processo worker; permissões de câmera, microfone e localização com diálogo, origem HTTPS atual e permissão de runtime; seletor de arquivos.
+- `IsolatedBoxActivity` delega `onActivityResult`/`onRequestPermissionsResult` e libera pendências em `onDestroy`.
+- Pendente: captura de contexto/Venice e identidade nos workers. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (captura manual de contexto nos workers)
+- Criado `IsolatedContextCapture`: gera contexto somente ao toque do usuário, reutilizando extrator Venice, validador, captura bruta e `ContextEngine`; oferece Copiar, Compartilhar e Salvar .md.
+- A Activity do worker ganhou barra inferior (Gerar contexto, Fechar Box) com tratamento de insets; o launcher repassa provedor e nome da Box.
+- Pendente: versionamento/ProjectMemory via IPC e identidade de conta nos workers. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (autenticação Google e navegação externa nos workers)
+- O worker agora avisa sobre login Google incorporado, com opção de abrir externamente, sem contornar restrições do provedor.
+- Esquemas não HTTP(S) só abrem externamente após gesto do usuário via `ExternalNavigationHandler`; HTTP continua bloqueado.
+- A associação de conta permanece no dashboard (processo principal). Pendente: versionamento/ProjectMemory no fallback. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (histórico de contexto dos workers via IPC)
+- Nova transação `SAVE_CONTEXT` em `IsolatedSessionService` com validação de slot, URL e tamanho (`IsolatedSnapshotValidator.validateContext`); persistência por `ContextVersionManager.saveImported` e `ProjectMemoryManager.addReferences`.
+- A prévia do contexto no worker ganhou "Salvar no histórico" e passou a usar uma barra de ações rolável.
+- Encerrado o fallback multi-processo no escopo de código; validação prática fica na Fase 11. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (Settings: preferências, privacidade, armazenamento e sobre)
+- Nova rota `settings` (botão "Configurações" na barra superior) com `SettingsScreen`: tema (sistema/claro/escuro), painel de privacidade somente de contagens, uso de armazenamento do app e informações de versão/provedor WebView/modo de isolamento.
+- Criados `PreferencesStore`/`SharedPreferencesPreferencesStore` (preferência de tema fora do Room; sem migração), `LocalDataSummaryReader`/`RoomLocalDataSummaryReader` (consultas `COUNT(*)` nos DAOs; esquema inalterado), `StorageUsageReader` e `ShareExportCache` (limpa só os temporários de compartilhamento, com confirmação).
+- `MultboxTheme` agora recebe `ThemeMode`.
+- Suposição registrada: tamanho dos dados de sites por Box não é mensurável pelo app; a tela informa isso.
+- Cobre PreferencesStore, PrivacyDashboard e Settings do README. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (SessionExpiry: indicação de sessão possivelmente expirada)
+- Criado `SessionExpiryDetector` (heurística só por URL: HTTPS, host do provedor e segmento de caminho login/signin/sign-in/sign_in; não lê conteúdo, cookies ou tokens). Provedor genérico (sem domínios) nunca dispara.
+- `BoxBrowserScreen` recebe `IdentityManager`; com a conta marcada como CONECTADA e página de login após o carregamento, pergunta se deve marcar como EXPIRADA. O estado só muda com confirmação do usuário; "Manter conectada" suprime o aviso para aquela URL.
+- Suposição registrada: heurística genérica porque o DOM/rotas reais da Venice ainda não foram inspecionados; ajustar na validação final. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (CookieControls: cookies de terceiros)
+- Nova preferência `thirdPartyCookiesEnabled` (padrão desligado) com seção "Cookies" nas Configurações.
+- Aplicada via `SiteCompatibilityPolicy` ao criar a WebView: `BoxWebViewHost` (perfil Multi-Profile) e, nos workers, por extra do Intent em `IsolatedBoxLauncher`/`IsolatedBoxActivity` (SharedPreferences não é confiável entre processos). Vale na próxima abertura da Box; os cookies continuam isolados por Box.
+- Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (ContextWorkspace: edição do contexto antes de copiar/exportar/salvar)
+- A prévia do contexto ganhou "Editar": campo Markdown (limite de 5 MB), "Aplicar edição" e "Descartar edição". O texto editado passa a valer para copiar, exportar .md, compartilhar e "Salvar no Box" (a cópia pendente do `ContextDocument` é atualizada); a captura bruta original não é alterada.
+- Auditoria do item 4: `Log.*` não é usado em nenhum arquivo (SecureLogging atendido); PermissionReview documentado em DATA_INVENTORY; nenhum outro requisito de código independente encontrado nas fases 0–10. Restam apenas validações e provas práticas (Fase 11).
+- Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (fim da implementação do escopo MVP)
+- Auditoria do item 4 concluída; nenhum requisito de código independente restante nas Fases 0–10. Fase 11 (validação, build e APK) e provas práticas pendentes; Fase 12 permanece fora do MVP.
+- Verificação estática leve registrada em `docs/TEST_PLAN.md`; a compilação não foi possível neste ambiente (sem Gradle/SDK/rede).
+
+### 2026-11-27 (documentação de instalação)
+- Criado `docs/INSTALL.md` (requisitos, compilação prevista, instalação, desinstalação). APK não gerado: sem Gradle/SDK/rede neste ambiente. Nenhum passo foi executado.
+
+### 2026-11-27 (revisão de código por leitura)
+- Corrigido: `IsolatedBoxActivity` chamava `CookieManager.getInstance()` em `onPause`/`onDestroy` mesmo quando nenhuma WebView fora criada (ex.: sufixo de dados não verificado), o que poderia inicializar o WebView antes do sufixo do slot; agora só ocorre se a WebView existir.
+- Corrigido: import inexistente `androidx.compose.foundation.layout.weight` em `BoxDashboardScreen` (erro de compilação provável; `weight` é membro de `RowScope`/`ColumnScope`).
+- Corrigido: aviso do dashboard dizia que downloads e captura de contexto não existem no modo isolado; textos de `ISOLATION_DESIGN.md`, `WEBVIEW_LIMITATIONS.md` e comentário de `IsolatedBoxActivity` estavam desatualizados.
+- Lidos nesta revisão: IPC de snapshots/contexto, validador, manifesto, `IsolatedBoxActivity`, `IsolatedBoxWebFeatures`, alocador de slots, limpeza de slot, configurador de sufixo, código novo desta sessão. Não lidos linha a linha: `BoxBrowserScreen`/`BoxWebViewHost` (exceto trechos alterados), extratores Venice, ContextEngine, SessionManager, casos de uso. Nenhum build ou teste executado.
+
+### 2026-11-27 (revisão de código por leitura, parte 2)
+- Corrigido (erro de compilação): `MainActivity` chamava `BoxResourceManager(maxActiveBoxes = 1)`, mas o parâmetro do construtor se chama `initialMaxActiveBoxes`.
+- Corrigido (erro de compilação provável): `BoxLifecycleManager` passava `::suspendRecord` (função `suspend`) a `forEach`; agora usa lambdas.
+- Extrator Venice: detecção de papel passa a olhar primeiro o próprio elemento e depois até 3 ancestrais, com correspondência por palavra inteira (evita falsos positivos como "bottom" e "username"; conflito user+assistant no mesmo nível fica UNKNOWN); id da mensagem não vira "null-N" sem `data-testid`; comparação de tag `SVG` agora usa `toUpperCase()` (elementos SVG têm tagName minúsculo). Continua heurístico e não validado no DOM real.
+- `BoxWebViewHost`: `onPermissionRequestCanceled` não deixa mais uma exceção tardia de `deny()` derrubar o app.
+- Lidos nesta parte: SessionManager, SelectedBoxStore, BoxLifecycleManager/ResourceManager/Policy, BoxProfile, casos de uso (criar, clonar, excluir, redefinir, desconectar), BoxWebViewHost, fábrica/limpeza/identidade de perfil, extrator e parser Venice, validador, ContextEngine. Ainda não lidos linha a linha: `BoxBrowserScreen` (exceto trechos), `ContextVersionManager`/`ContextMarkdownParser`/`ProjectMemoryManager`, repositórios Room, `DatabaseRestoreManager`/`RecoveryArchive`, `ExternalNavigationHandler`, `IsolatedContextCapture`.
+- Nenhum build ou teste executado.

@@ -13,4 +13,7 @@ interface DomFingerprintDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(entity: DomFingerprintEntity)
+
+    @Query("SELECT COUNT(*) FROM dom_fingerprints")
+    suspend fun count(): Int
 }
