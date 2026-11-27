@@ -81,3 +81,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Adicionada barra de endereço com normalização HTTP/HTTPS e controles Voltar, Avançar, Atualizar e Parar.
 - Ligados os callbacks da WebView ao controlador de navegação.
 - O tratamento refinado de estados e falhas continua no próximo submódulo.
+
+### 2026-11-27 (estados e falhas de navegação)
+- Ampliado BrowserController com estado tipado de falha, URL, título, progresso e histórico.
+- Trataram-se erros de carregamento principal, respostas HTTP 4xx/5xx, erros SSL e encerramento do renderer.
+- Certificados inválidos são sempre recusados; nenhuma opção de ignorar SSL foi criada.
+- A UI apresenta erro no workspace e no canal global de Snackbar.
