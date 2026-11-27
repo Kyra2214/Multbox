@@ -304,6 +304,7 @@ private fun BrowserWorkspace(
     var pendingContextDocument by remember(profile.id) { mutableStateOf<ContextDocument?>(null) }
     var pendingExportMarkdown by remember(profile.id) { mutableStateOf<String?>(null) }
     var pendingWebDownload by remember(profile.id) { mutableStateOf<WebDownloadRequest?>(null) }
+    var downloadAwaitingDestination by remember(profile.id) { mutableStateOf<WebDownloadRequest?>(null) }
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
     var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
     var showContextHistory by remember(profile.id) { mutableStateOf(false) }
@@ -366,8 +367,8 @@ private fun BrowserWorkspace(
     val webDownloadLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
-        val request = pendingWebDownload
-        pendingWebDownload = null
+        val request = downloadAwaitingDestination
+        downloadAwaitingDestination = null
         if (uri != null && request != null) {
             scope.launch {
                 try {
@@ -738,7 +739,8 @@ private fun BrowserWorkspace(
             },
             confirmButton = {
                 Button(onClick = {
-                    pendingWebDownload = pending
+                    downloadAwaitingDestination = pending
+                    pendingWebDownload = null
                     webDownloadLauncher.launch(fileName)
                 }) { Text("Escolher destino") }
             },
