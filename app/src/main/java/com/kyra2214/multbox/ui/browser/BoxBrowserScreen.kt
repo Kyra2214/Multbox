@@ -65,6 +65,8 @@ import com.kyra2214.multbox.core.context.ContextVersionManager
 import com.kyra2214.multbox.core.context.ContextRepository
 import com.kyra2214.multbox.core.context.SavedContextDocument
 import com.kyra2214.multbox.core.context.RawPageCapture
+import com.kyra2214.multbox.core.context.ProjectMemoryManager
+import com.kyra2214.multbox.core.context.toContextMetadata
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.provider.ProviderRegistry
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
@@ -111,6 +113,7 @@ fun BoxBrowserScreen(
     providerRegistry: ProviderRegistry,
     contextVersionManager: ContextVersionManager,
     contextRepository: ContextRepository,
+    projectMemoryManager: ProjectMemoryManager,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -231,6 +234,7 @@ fun BoxBrowserScreen(
             providerRegistry = providerRegistry,
             contextVersionManager = contextVersionManager,
             contextRepository = contextRepository,
+            projectMemoryManager = projectMemoryManager,
             isForeground = isForeground,
             onError = onError,
             modifier = modifier
@@ -246,6 +250,7 @@ private fun BrowserWorkspace(
     providerRegistry: ProviderRegistry,
     contextVersionManager: ContextVersionManager,
     contextRepository: ContextRepository,
+    projectMemoryManager: ProjectMemoryManager,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
@@ -256,6 +261,8 @@ private fun BrowserWorkspace(
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
     val contextHistory by contextRepository.observeForBox(profile.id).collectAsState(initial = emptyList())
+    val activeProjectName = contextHistory.firstOrNull()?.projectName ?: profile.displayName
+    val projectReferences by projectMemoryManager.observeReferences(activeProjectName).collectAsState(initial = emptyList())
 
     var address by remember(profile.id) {
         mutableStateOf(snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl.orEmpty())
@@ -274,6 +281,8 @@ private fun BrowserWorkspace(
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
     var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
     var showContextHistory by remember(profile.id) { mutableStateOf(false) }
+    var showProjectReferences by remember(profile.id) { mutableStateOf(false) }
+    var initialContextMetadata by remember(profile.id) { mutableStateOf<ContextMetadata?>(null) }
     var showImportTextDialog by remember(profile.id) { mutableStateOf(false) }
     var importPreview by remember(profile.id) { mutableStateOf<String?>(null) }
     var importTitle by remember(profile.id) { mutableStateOf("Contexto importado.md") }
@@ -549,6 +558,9 @@ private fun BrowserWorkspace(
             TextButton(onClick = { showContextHistory = true }) {
                 Text("Histórico")
             }
+            TextButton(onClick = { showProjectReferences = true }) {
+                Text("Referências")
+            }
             TextButton(onClick = {
                 importMarkdownLauncher.launch(arrayOf("text/markdown", "text/plain", "application/octet-stream"))
             }) {
@@ -559,7 +571,15 @@ private fun BrowserWorkspace(
             }
             TextButton(
                 enabled = !isCapturingContext,
-                onClick = { showMetadataDialog = true }
+                onClick = {
+                    scope.launch {
+                        val projectName = contextHistory.firstOrNull()?.projectName ?: profile.displayName
+                        initialContextMetadata = runCatching {
+                            projectMemoryManager.load(projectName)?.toContextMetadata()
+                        }.getOrNull()
+                        showMetadataDialog = true
+                    }
+                }
             ) {
                 Text(if (isCapturingContext) "Capturando…" else "Gerar Contexto .MD")
             }
@@ -728,11 +748,16 @@ private fun BrowserWorkspace(
 
     if (showMetadataDialog) {
         ContextMetadataDialog(
-            projectName = profile.displayName,
+            projectName = activeProjectName,
+            initialMetadata = initialContextMetadata,
             onDismiss = { showMetadataDialog = false },
             onGenerate = { metadata ->
                 showMetadataDialog = false
-                captureContext(metadata)
+                scope.launch {
+                    runCatching { projectMemoryManager.save(metadata) }
+                        .onFailure { error -> onError("Não foi possível salvar a memória do projeto", error.message ?: "Erro desconhecido.") }
+                    captureContext(metadata)
+                }
             }
         )
     }
@@ -778,6 +803,20 @@ private fun BrowserWorkspace(
                     }
                 }
             }
+        )
+    }
+
+    if (showProjectReferences) {
+        ProjectReferencesDialog(
+            references = projectReferences,
+            onOpen = ::openExternal,
+            onDelete = { id ->
+                scope.launch {
+                    runCatching { projectMemoryManager.deleteReference(id) }
+                        .onFailure { error -> onError("Não foi possível remover a referência", error.message ?: "Erro desconhecido.") }
+                }
+            },
+            onDismiss = { showProjectReferences = false }
         )
     }
 
@@ -851,6 +890,9 @@ private fun BrowserWorkspace(
                                             document
                                         )
                                     }.onSuccess { saved ->
+                                        runCatching {
+                                            projectMemoryManager.addReferences(metadata.projectName, document.markdown)
+                                        }
                                         Toast.makeText(
                                             context,
                                             "Contexto salvo · versão ${saved.version}.",
