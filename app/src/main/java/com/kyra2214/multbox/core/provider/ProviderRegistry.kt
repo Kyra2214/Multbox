@@ -13,7 +13,7 @@ class ProviderRegistry(
     private val adaptersByKey = adapters.associateBy { it.definition.key }
 
     fun all(): List<ProviderDefinition> =
-        adaptersByKey.values.map(WebProviderAdapter::definition)
+        adaptersByKey.values.map { it.definition }
 
     fun get(providerKey: String): ProviderDefinition? =
         adaptersByKey[providerKey]?.definition
