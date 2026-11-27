@@ -17,7 +17,8 @@
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -26,6 +27,7 @@
         <activity
             android:name=".platform.processes.IsolatedBoxActivity0"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_0"
             android:taskAffinity="${applicationId}.worker_0"
             android:launchMode="singleTask"
@@ -33,6 +35,7 @@
         <activity
             android:name=".platform.processes.IsolatedBoxActivity1"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_1"
             android:taskAffinity="${applicationId}.worker_1"
             android:launchMode="singleTask"
@@ -40,6 +43,7 @@
         <activity
             android:name=".platform.processes.IsolatedBoxActivity2"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_2"
             android:taskAffinity="${applicationId}.worker_2"
             android:launchMode="singleTask"
@@ -47,6 +51,7 @@
         <activity
             android:name=".platform.processes.IsolatedBoxActivity3"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:process=":multbox_worker_3"
             android:taskAffinity="${applicationId}.worker_3"
             android:launchMode="singleTask"
