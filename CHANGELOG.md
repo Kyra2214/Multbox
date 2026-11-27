@@ -15,3 +15,7 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Definido baseline inicial: minSdk 28, compileSdk 36 e targetSdk 36.
 - Registradas plataformas-alvo e implicações de `WebView.setDataDirectorySuffix()` em `docs/ANDROID_BASELINE.md`.
 - Nenhuma configuração Gradle, build ou teste foi executado nesta etapa.
+
+### 2026-11-27 (continuação)
+- Definida arquitetura Gradle multi-módulo, responsabilidades e regras de dependência em `docs/ARCHITECTURE.md`.
+- Registrada separação entre domínio, features, dados, plataforma WebView e adaptadores de provedores.
