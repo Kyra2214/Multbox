@@ -96,6 +96,7 @@ private fun MultboxNavigation() {
                     repository = repository,
                     profileDataCleaner = profileDataCleaner,
                     selectedBoxStore = selectedBoxStore,
+                    sessionRepository = sessionRepository,
                     onError = errorController::report,
                     onOpen = { boxId -> navController.navigate("box/$boxId") }
                 )
