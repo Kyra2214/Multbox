@@ -61,7 +61,7 @@ A primeira integração de referência será a interface web da Venice AI. O des
 - StorageIsolation: estratégia real de isolamento entre processos/perfis.
 - DataDeletion: limpeza seletiva de uma Box sem afetar as demais.
 
-**Risco técnico central:** Android WebView normalmente compartilha dados entre instâncias no mesmo processo. Precisaremos investigar e validar o uso de WebView.setDataDirectorySuffix() e processos separados, configurando o sufixo antes de inicializar qualquer WebView naquele processo. Não basta criar várias WebViews e chamá-las de Boxes isoladas. A estratégia final deverá ser comprovada em testes de cookies, Local Storage, IndexedDB e Service Workers.
+**Risco técnico central:** a estratégia principal agora usa AndroidX WebKit Multi-Profile, com um perfil nomeado por Box e `WebViewCompat.setProfile()` antes de qualquer navegação. A disponibilidade é verificada em runtime. Se o provedor não oferecer MULTI_PROFILE, a Box não usa silenciosamente o perfil Default; o fallback por processos/sufixos permanece pendente de decisão técnica. A comprovação cruzada de cookies, Local Storage, IndexedDB e Service Workers fica para a validação final.
 
 ### 5. IdentityManager
 - AccountAssociation: apelido opcional, domínio/provedor e Box associada.
@@ -198,8 +198,9 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [x] Implementar diretórios/perfis isolados.
 - [ ] Implementar processos separados quando exigidos.
 - [ ] Configurar o sufixo de dados antes de criar WebViews.
-- [ ] Isolar cookies, cache, Local Storage, IndexedDB e Service Workers.
+- [x] Implementar isolamento por perfil para cookies, cache, Local Storage, IndexedDB e Service Workers (comprovação prática pendente).
 - [ ] Comprovar que login em uma Box não aparece em outra.
+- [x] Implementar limpeza seletiva por Box e geração de perfil.
 - [ ] Comprovar que limpar uma Box não afeta as demais.
 - [ ] Documentar limitações por versão Android/WebView.
 **Entrega:** isolamento demonstrado, não apenas presumido.
@@ -347,11 +348,11 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 20% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 21% (consultar `RESUME_SESSION.md`).
 
 **Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
-**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Concluído na Fase 3:** estados de carregamento, progresso, falhas HTTP e SSL com cancelamento seguro de certificados inválidos. **Concluído na Fase 3:** permissões de câmera, microfone, localização e seletor de arquivos com confirmação contextual e permissões Android em tempo de execução. **Concluído na Fase 3:** abertura externa por ação explícita e encaminhamento de esquemas permitidos com gesto do usuário. **Concluído na Fase 3:** política de compatibilidade por perfil, armazenamento DOM, cookies próprios do perfil e bloqueio padrão de cookies de terceiros. **Concluído na Fase 4:** perfil AndroidX Multi-Profile estável por Box, geração de perfil persistida, acesso a armazenamento por perfil e limpeza seletiva por geração. **Próximo submódulo:** fallback de processos somente para provedores sem Multi-Profile; compatibilidade ainda não comprovada. A prova prática de isolamento permanece pendente de validação final.
+**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Concluído na Fase 3:** estados de carregamento, progresso, falhas HTTP e SSL com cancelamento seguro de certificados inválidos. **Concluído na Fase 3:** permissões de câmera, microfone, localização e seletor de arquivos com confirmação contextual e permissões Android em tempo de execução. **Concluído na Fase 3:** abertura externa por ação explícita e encaminhamento de esquemas permitidos com gesto do usuário. **Concluído na Fase 3:** política de compatibilidade por perfil, armazenamento DOM, cookies próprios do perfil e bloqueio padrão de cookies de terceiros. **Implementado na Fase 4:** perfil AndroidX Multi-Profile por Box, geração persistida, APIs de armazenamento por perfil e limpeza seletiva com confirmação. Permanecem pendentes as comprovações finais e o fallback de processos caso algum provedor alvo não ofereça MULTI_PROFILE. **Próximo bloco executável:** Fase 5, SessionManager e persistência de navegação. A prova prática de isolamento permanece pendente de validação final.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
