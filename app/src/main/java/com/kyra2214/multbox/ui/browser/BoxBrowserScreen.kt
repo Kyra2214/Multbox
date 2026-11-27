@@ -83,6 +83,7 @@ import com.kyra2214.multbox.providers.venice.VeniceConversationExtractor
 import com.kyra2214.multbox.providers.venice.VeniceConversationExtractionParser
 import com.kyra2214.multbox.providers.venice.VeniceDomProbeParser
 import com.kyra2214.multbox.platform.system.MemoryMonitor
+import com.kyra2214.multbox.platform.webview.WebViewProfileCapabilityReader
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
 import com.kyra2214.multbox.ui.browser.ContextMetadataDialog
@@ -131,6 +132,7 @@ fun BoxBrowserScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val memoryMonitor = remember(context) { MemoryMonitor(context) }
+    val profileCapabilities = remember(context) { WebViewProfileCapabilityReader.inspect() }
     val resourcePolicy = remember { BoxResourcePolicy() }
     var isForeground by remember(boxId) {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
@@ -230,6 +232,18 @@ fun BoxBrowserScreen(
                 "A sessão solicitada não existe ou foi removida.",
                 color = MaterialTheme.colorScheme.error
             )
+        }
+        !profileCapabilities.multiProfileSupported -> Column(
+            modifier = modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Não é seguro abrir esta Box", style = MaterialTheme.typography.titleLarge)
+            Text("O provedor Android System WebView instalado não oferece perfis múltiplos. O Multbox não usará o perfil Default compartilhado.")
+            Text(
+                "Provedor: ${profileCapabilities.providerPackage ?: "desconhecido"} · versão: ${profileCapabilities.providerVersion ?: "desconhecida"}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text("Atualize o Android System WebView ou o navegador que fornece o WebView e reabra o Multbox.")
         }
         else -> BrowserWorkspace(
             profile = profile!!,
