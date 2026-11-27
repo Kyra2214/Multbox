@@ -58,7 +58,8 @@ class ProjectMemoryManager(
         defaultProjectName: String
     ): ProjectMemory {
         val parsed = ContextMarkdownParser.parse(markdown, defaultProjectName)
-        val existing = load(parsed.projectName)
+            .copy(projectName = defaultProjectName)
+        val existing = load(defaultProjectName)
         val merged = parsed.copy(
             objective = parsed.objective ?: existing?.objective,
             instructions = parsed.instructions.ifEmpty { existing?.instructions.orEmpty() },
