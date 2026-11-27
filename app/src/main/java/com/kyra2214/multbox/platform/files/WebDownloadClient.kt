@@ -25,8 +25,7 @@ class WebDownloadClient(
         destination: Uri
     ) = withContext(Dispatchers.IO) {
         val jobContext = currentCoroutineContext()
-        try {
-            var currentUrl = URL(request.url)
+        var currentUrl = URL(request.url)
             require(currentUrl.userInfo == null) { "URLs with embedded credentials are not allowed." }
             var currentReferer = request.referer
             var redirects = 0
@@ -93,11 +92,6 @@ class WebDownloadClient(
                     connection.disconnect()
                 }
             }
-        } catch (error: Exception) {
-            // Keep the user-selected document intact if the transfer fails or is cancelled.
-            // A partial file may remain and can be removed by the user if necessary.
-            throw error
-        }
     }
 
     companion object {
