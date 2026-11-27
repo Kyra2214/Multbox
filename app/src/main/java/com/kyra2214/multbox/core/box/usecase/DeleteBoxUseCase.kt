@@ -5,6 +5,7 @@ import com.kyra2214.multbox.core.box.ProfileCleanupResult
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionRepository
 import com.kyra2214.multbox.core.identity.AccountAssociationRepository
+import kotlinx.coroutines.CancellationException
 
 sealed interface DeleteBoxResult {
     data object Deleted : DeleteBoxResult
@@ -34,12 +35,18 @@ class DeleteBoxUseCase(
             is ProfileCleanupResult.Failed -> return DeleteBoxResult.Failed(cleanup.reason)
         }
 
-        return if (repository.deleteMetadata(id)) {
-            sessionRepository.deleteSnapshot(id)
-            accountRepository.deleteForBox(id)
-            DeleteBoxResult.Deleted
-        } else {
-            DeleteBoxResult.NotFound
+        return try {
+            if (!repository.deleteMetadata(id)) {
+                DeleteBoxResult.NotFound
+            } else {
+                sessionRepository.deleteSnapshot(id)
+                accountRepository.deleteForBox(id)
+                DeleteBoxResult.Deleted
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            DeleteBoxResult.Failed(error.message ?: "Não foi possível concluir a exclusão da Box.")
         }
     }
 }
