@@ -14,9 +14,9 @@
 - Fase 1: concluída.
 - Fase 2: BoxProfile e estados implementados.
 - Fase 1: concluída (fundação Android, Gradle, Compose, navegação, tema e tratamento global de erros).
-- Fase 2: BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e CRUD com confirmação concluídos.
-- Próximo submódulo: Fase 2, clonagem segura de configurações sem credenciais.
-- Percentual geral: 12% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 2: concluída (BoxProfile, Room, dashboard, CRUD com confirmação e clonagem segura).
+- Próximo submódulo: Fase 3, BrowserEngine/WebView e controles de navegação.
+- Percentual geral: 13% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
@@ -36,6 +36,7 @@
 - Implementados CreateBoxUseCase, RenameBoxUseCase, SelectBoxUseCase, SelectedBoxStore e DeleteBoxUseCase.
 - Criado WebViewProfileDataCleaner; a exclusão mantém metadados se a limpeza do perfil falhar.
 - Seleção ainda é mantida somente em memória.
+- Criado CloneBoxUseCase; clona apenas metadados de configuração, sem cookies ou credenciais.
 - Wrapper Gradle binário ainda não adicionado.
 - Definida arquitetura modular em `docs/ARCHITECTURE.md`.
 - Documentadas restrições WebView em `docs/WEBVIEW_LIMITATIONS.md`.
