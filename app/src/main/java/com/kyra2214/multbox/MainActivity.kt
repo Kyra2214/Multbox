@@ -1,6 +1,9 @@
 package com.kyra2214.multbox
 
 import android.os.Bundle
+import android.app.Activity
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,6 +52,8 @@ import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.data.database.DatabaseHealthMonitor
 import com.kyra2214.multbox.data.database.DatabaseHealthResult
 import com.kyra2214.multbox.data.database.DatabaseRecoveryArchive
+import com.kyra2214.multbox.data.database.DatabaseRestoreManager
+import com.kyra2214.multbox.data.database.DatabaseRestoreResult
 import com.kyra2214.multbox.data.database.DatabaseProvider
 import com.kyra2214.multbox.data.repository.RoomAccountAssociationRepository
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
@@ -67,6 +74,54 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    pendingRestoreUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreUri = null },
+            title = { Text("Restaurar banco de dados?") },
+            text = {
+                Text("O arquivo será validado antes da troca. O banco atual será copiado para uma pasta de recuperação e preservado; se a validação falhar, o banco anterior será restaurado. Continue apenas com um backup confiável do Multbox.")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    compositionScope.launch {
+                        try {
+                            val result = context.contentResolver.openInputStream(uri)?.use { input ->
+                                DatabaseRestoreManager.restore(context, input)
+                            } ?: DatabaseRestoreResult.Failed("Não foi possível abrir o arquivo selecionado.")
+
+                            when (result) {
+                                is DatabaseRestoreResult.Restored -> {
+                                    pendingRestoreUri = null
+                                    Toast.makeText(
+                                        context,
+                                        "Banco restaurado. Reiniciando o Multbox.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    (context as? Activity)?.recreate()
+                                }
+                                is DatabaseRestoreResult.Failed -> {
+                                    pendingRestoreUri = null
+                                    errorController.report("Restauração não concluída", result.reason)
+                                }
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            pendingRestoreUri = null
+                            errorController.report(
+                                "Falha ao restaurar o banco",
+                                error.message ?: "Erro desconhecido."
+                            )
+                        }
+                    }
+                }) { Text("Restaurar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestoreUri = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,6 +183,10 @@ private fun MultboxNavigation() {
         }
     }
     var databaseHealth by remember { mutableStateOf<DatabaseHealthResult?>(null) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    val recoveryImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> pendingRestoreUri = uri }
 
     LaunchedEffect(databaseHealthMonitor) {
         val health = databaseHealthMonitor.inspect()
@@ -228,6 +287,9 @@ private fun MultboxNavigation() {
                 Button(onClick = { recoveryExportLauncher.launch("multbox-recovery.zip") }) {
                     Text("Exportar diagnóstico do banco")
                 }
+                Button(onClick = {
+                    recoveryImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                }) { Text("Restaurar backup .zip") }
             }
 
             is DatabaseHealthResult.Unavailable -> Column(
