@@ -3,7 +3,7 @@
 ## Estado geral
 - Repositório: https://github.com/Kyra2214/Multbox
 - Branch: main
-- Último commit: 3cd2771a25f9d4ea7934d7b4b533aba9ba1952eb
+- Último commit: be5291b806acb9029380a94605f7f81942131491
 - Progresso estimado: 37%
 - ZIP: não gerar; o usuário determinou trabalho diretamente no GitHub.
 - Testes/builds/validações: não executados; ficam para a fase final.
@@ -14,7 +14,7 @@
 - AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva respeitando a exclusão assíncrona documentada e o retorno booleano de aceitação.
 - Ações destrutivas: excluir, redefinir e desconectar recusam perfil ACTIVE; a redefinição é preparada antes de remover os dados antigos.
 - Capability guard no dashboard e no workspace: identifica o provedor WebView, informa pacote/versão e bloqueia abertura quando MULTI_PROFILE não existe, inclusive em rota restaurada, sem cair no perfil Default.
-- SessionManager, snapshots, seleção persistente, suspensão/retomada e gestão dinâmica de recursos.
+- SessionManager com debounce e serialização por Box de gravações/exclusões de snapshots, seleção persistente, suspensão/retomada e gestão dinâmica de recursos.
 - ProviderRegistry, VeniceAdapter e GenericWebAdapter.
 - IdentityManager com associação de conta por Box, login manual e detecção ampliada de rotas Google incorporadas (sem bypass).
 - Venice DOM probe, extrator heurístico, validação de completude e fallback bruto; mensagens repetidas são preservadas para não truncar turnos legítimos.
@@ -44,6 +44,8 @@
 - `DeleteBoxUseCase`, `ResetBoxStorageUseCase` e `DisconnectAccountUseCase` recusam operar sobre Box ativa antes de iniciar limpeza destrutiva.
 
 ## Continuação
+- `SessionManager` agora usa mutex por Box para ordenar saves e deletes; uma gravação atrasada não pode recriar um snapshot removido.
+- `docs/ARCHITECTURE.md` foi alinhado à estratégia AndroidX Multi-Profile atual, sem afirmar que processos dedicados já existem.
 - `GoogleSignInCompatibility` agora reconhece rotas SignIn, OAuth, GSI, ServiceLogin e AccountChooser no host oficial de contas Google; o app apenas avisa e oferece abertura externa explícita.
 
 ## Próximo submódulo
