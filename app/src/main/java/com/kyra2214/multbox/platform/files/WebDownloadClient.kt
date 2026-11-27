@@ -27,6 +27,8 @@ class WebDownloadClient(
         val jobContext = currentCoroutineContext()
         try {
             var currentUrl = URL(request.url)
+            require(currentUrl.userInfo == null) { "URLs with embedded credentials are not allowed." }
+            var currentReferer = request.referer
             var redirects = 0
 
             while (true) {
@@ -44,7 +46,7 @@ class WebDownloadClient(
                     request.userAgent?.takeIf(String::isNotBlank)?.let {
                         connection.setRequestProperty("User-Agent", it)
                     }
-                    request.referer?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let {
+                    currentReferer?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let {
                         connection.setRequestProperty("Referer", it)
                     }
                     request.cookieManager.getCookie(currentUrl.toString())
@@ -58,7 +60,12 @@ class WebDownloadClient(
                         }
                         val location = connection.getHeaderField("Location")
                             ?: error("O servidor enviou um redirecionamento sem destino.")
-                        currentUrl = URL(currentUrl, location)
+                        val redirectedUrl = URL(currentUrl, location)
+                        require(redirectedUrl.userInfo == null) { "Redirects with embedded credentials are not allowed." }
+                        if (!redirectedUrl.host.equals(currentUrl.host, ignoreCase = true)) {
+                            currentReferer = null
+                        }
+                        currentUrl = redirectedUrl
                         redirects += 1
                         continue
                     }
@@ -87,7 +94,8 @@ class WebDownloadClient(
                 }
             }
         } catch (error: Exception) {
-            runCatching { contentResolver.delete(destination, null, null) }
+            // Keep the user-selected document intact if the transfer fails or is cancelled.
+            // A partial file may remain and can be removed by the user if necessary.
             throw error
         }
     }
