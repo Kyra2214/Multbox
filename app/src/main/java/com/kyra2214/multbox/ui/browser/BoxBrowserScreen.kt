@@ -70,6 +70,7 @@ import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.RawPageCaptureParser
 import com.kyra2214.multbox.platform.browser.RawPageCaptureScript
+import com.kyra2214.multbox.platform.files.ContextFileShareManager
 import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
@@ -642,6 +643,11 @@ private fun BrowserWorkspace(
                         val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
                         exportMarkdownLauncher.launch("$fileName.md")
                     }) { Text("Exportar .MD") }
+                    TextButton(onClick = {
+                        val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
+                        runCatching { ContextFileShareManager.share(context, markdown, fileName) }
+                            .onFailure { error -> onError("Não foi possível compartilhar", error.message ?: "Erro desconhecido.") }
+                    }) { Text("Compartilhar") }
                     if (pendingRawCapture != null && pendingContextMetadata != null) {
                         TextButton(onClick = {
                             val capture = pendingRawCapture
