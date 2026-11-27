@@ -29,3 +29,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Documentada a estratégia preferencial/fallback em `docs/ISOLATION_DESIGN.md` e atualizados os documentos de arquitetura e limitações.
 - Definida política de ciclo de vida, persistência e retenção em `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 - A prova prática permanece pendente de integração ao projeto Android e validação final.
+
+### 2026-11-27 (fundação Android)
+- Criado projeto Android Kotlin/Compose com módulo `:app`, manifest, Activity e navegação Compose.
+- Configurados AGP 9.5.0, Gradle de referência 9.6.0, Kotlin 2.4.21, compileSdk 37, targetSdk 36 e minSdk 28.
+- Centralizadas versões no catálogo `gradle/libs.versions.toml`.
+- Integrada a fábrica de WebView com perfis AndroidX Multi-Profile ao módulo Android.
+- Criados tema Compose e painel reutilizável de erro; tratamento global permanece em andamento.
+- Documentado o toolchain em `docs/BUILD_SETUP.md`. Wrapper binário ainda pendente; nenhum build ou teste executado.
