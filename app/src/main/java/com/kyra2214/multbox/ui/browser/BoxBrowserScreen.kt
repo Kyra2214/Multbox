@@ -48,6 +48,7 @@ import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
+import com.kyra2214.multbox.core.provider.ProviderRegistry
 import com.kyra2214.multbox.core.box.lifecycle.BoxResourcePolicy
 import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
@@ -79,6 +80,7 @@ fun BoxBrowserScreen(
     repository: BoxRepository,
     sessionManager: SessionManager,
     lifecycleManager: BoxLifecycleManager,
+    providerRegistry: ProviderRegistry,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -167,6 +169,8 @@ private fun BrowserWorkspace(
     profile: BoxProfile,
     snapshot: BoxSessionSnapshot?,
     sessionManager: SessionManager,
+    lifecycleManager: BoxLifecycleManager,
+    providerRegistry: ProviderRegistry,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
@@ -182,6 +186,10 @@ private fun BrowserWorkspace(
     var locationPrompt by remember(profile.id) { mutableStateOf<PendingLocationPrompt?>(null) }
     var filePrompt by remember(profile.id) { mutableStateOf<PendingFileChooser?>(null) }
     var googleAuthUrl by remember(profile.id) { mutableStateOf<String?>(null) }
+    var domProbeResult by remember(profile.id) { mutableStateOf<String?>(null) }
+    val domProbeScript = remember(profile.providerKey, providerRegistry) {
+        providerRegistry.adapter(profile.providerKey)?.domProbeScript()
+    }
 
     LaunchedEffect(browserState.currentUrl) {
         if (browserState.currentUrl.isNotBlank()) address = browserState.currentUrl
@@ -212,7 +220,23 @@ private fun BrowserWorkspace(
     val fileChooserLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        googleAuthUrl?.let { authUrl ->
+        domProbeResult?.let { result ->
+        AlertDialog(
+            onDismissRequest = { domProbeResult = null },
+            title = { Text("Estrutura da página") },
+            text = {
+                Text(
+                    result,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { domProbeResult = null }) { Text("Fechar") }
+            }
+        )
+    }
+
+    googleAuthUrl?.let { authUrl ->
         AlertDialog(
             onDismissRequest = { googleAuthUrl = null },
             title = { Text("Autenticação Google") },
@@ -324,6 +348,13 @@ private fun BrowserWorkspace(
             TextButton(onClick = controller::reload) { Text("Atualizar") }
             TextButton(onClick = controller::stop, enabled = browserState.isLoading) {
                 Text("Parar")
+            }
+            if (domProbeScript != null) {
+                TextButton(onClick = {
+                    controller.evaluateJavascript(domProbeScript) { result -> domProbeResult = result }
+                }) {
+                    Text("Inspecionar DOM")
+                }
             }
             TextButton(
                 onClick = { openExternal(browserState.currentUrl) },
