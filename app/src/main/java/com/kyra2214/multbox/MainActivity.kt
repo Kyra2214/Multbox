@@ -48,6 +48,7 @@ import com.kyra2214.multbox.core.context.ProjectMemoryManager
 import com.kyra2214.multbox.core.error.AppErrorController
 import com.kyra2214.multbox.core.identity.IdentityManager
 import com.kyra2214.multbox.core.provider.ProviderRegistry
+import com.kyra2214.multbox.core.provider.DomFingerprintManager
 import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.data.database.DatabaseHealthMonitor
 import com.kyra2214.multbox.data.database.DatabaseHealthResult
@@ -59,6 +60,7 @@ import com.kyra2214.multbox.data.repository.RoomAccountAssociationRepository
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
 import com.kyra2214.multbox.data.repository.RoomContextRepository
 import com.kyra2214.multbox.data.repository.RoomProjectMemoryRepository
+import com.kyra2214.multbox.data.repository.RoomDomFingerprintRepository
 import com.kyra2214.multbox.data.repository.RoomSessionRepository
 import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
@@ -106,6 +108,12 @@ private fun MultboxNavigation() {
     }
     val projectMemoryManager = remember(projectMemoryRepository) {
         ProjectMemoryManager(projectMemoryRepository)
+    }
+    val domFingerprintRepository = remember(database) {
+        RoomDomFingerprintRepository(database.domFingerprintDao())
+    }
+    val domFingerprintManager = remember(domFingerprintRepository) {
+        DomFingerprintManager(domFingerprintRepository)
     }
     val identityManager = remember(accountRepository) {
         IdentityManager(accountRepository)
@@ -255,6 +263,7 @@ private fun MultboxNavigation() {
                         contextVersionManager = contextVersionManager,
                         contextRepository = contextRepository,
                         projectMemoryManager = projectMemoryManager,
+                        domFingerprintManager = domFingerprintManager,
                         onError = errorController::report
                     )
                 }
