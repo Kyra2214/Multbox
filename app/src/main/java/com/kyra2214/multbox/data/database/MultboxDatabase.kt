@@ -7,7 +7,7 @@ import com.kyra2214.multbox.data.database.entity.BoxEntity
 
 @Database(
     entities = [BoxEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class MultboxDatabase : RoomDatabase() {
