@@ -75,3 +75,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Erros SSL cancelam a navegação; falhas de carregamento e encerramento do renderer são reportadas.
 - A WebView é encerrada ao sair do workspace; barra de endereço e controles permanecem no próximo submódulo.
 - Não foram executados builds ou testes.
+
+### 2026-11-27 (controles do navegador)
+- Criado `BrowserController` com estado de URL, título, carregamento, progresso e histórico.
+- Adicionada barra de endereço com normalização HTTP/HTTPS e controles Voltar, Avançar, Atualizar e Parar.
+- Ligados os callbacks da WebView ao controlador de navegação.
+- O tratamento refinado de estados e falhas continua no próximo submódulo.
