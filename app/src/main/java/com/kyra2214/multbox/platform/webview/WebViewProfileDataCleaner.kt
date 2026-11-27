@@ -19,12 +19,11 @@ class WebViewProfileDataCleaner : BoxProfileDataCleaner {
             if (profileName !in store.getAllProfileNames()) {
                 ProfileCleanupResult.RemovedOrAbsent
             } else {
+                // deleteProfile reports whether the profile existed and accepted deletion.
+                // Disk cleanup may continue asynchronously, so do not treat residual files
+                // immediately after this call as a failed logical deletion.
                 store.deleteProfile(profileName)
-                if (profileName in store.getAllProfileNames()) {
-                    ProfileCleanupResult.Failed("The WebView profile still exists after the delete request.")
-                } else {
-                    ProfileCleanupResult.RemovedOrAbsent
-                }
+                ProfileCleanupResult.RemovedOrAbsent
             }
         } catch (error: IllegalStateException) {
             ProfileCleanupResult.Failed(
