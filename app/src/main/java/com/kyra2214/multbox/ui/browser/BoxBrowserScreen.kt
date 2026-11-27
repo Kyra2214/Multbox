@@ -647,20 +647,30 @@ private fun BrowserWorkspace(
                             val capture = pendingRawCapture
                             val metadata = pendingContextMetadata
                             if (capture != null && metadata != null) {
-                            scope.launch {
-                                runCatching {
-                                    contextVersionManager.save(
-                                        capture,
-                                        metadata,
-                                        contextEngine.composeRawCapture(capture, metadata)
-                                    )
-                                }.onSuccess { saved ->
-                                    Toast.makeText(context, "Contexto salvo · versão ${saved.version}.", Toast.LENGTH_SHORT).show()
-                                }.onFailure { error ->
-                                    onError("Não foi possível salvar o contexto", error.message ?: "Erro desconhecido.")
+                                scope.launch {
+                                    runCatching {
+                                        contextVersionManager.save(
+                                            capture,
+                                            metadata,
+                                            contextEngine.composeRawCapture(capture, metadata)
+                                        )
+                                    }.onSuccess { saved ->
+                                        Toast.makeText(
+                                            context,
+                                            "Contexto salvo · versão ${saved.version}.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }.onFailure { error ->
+                                        onError(
+                                            "Não foi possível salvar o contexto",
+                                            error.message ?: "Erro desconhecido."
+                                        )
+                                    }
                                 }
                             }
-                        }) { Text("Salvar no Box") }
+                        }) {
+                            Text("Salvar no Box")
+                        }
                     }
                     TextButton(onClick = { contextPreview = null }) { Text("Fechar") }
                 }
