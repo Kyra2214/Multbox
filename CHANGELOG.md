@@ -257,3 +257,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Cookies são consultados no Profile da Box para cada URL HTTPS, com redirecionamentos manuais limitados e sem encaminhar Cookie cegamente entre hosts.
 - URLs com credenciais embutidas e destinos HTTP são bloqueados; referer fica limitado à mesma origem HTTPS, incluindo porta, e não carrega credenciais da URL.
 - Documentado o fluxo e as limitações em docs/DOWNLOADS.md. Sem testes/builds nesta etapa.
+
+### 2026-11-27 (compatibilidade de autenticação Google)
+- Ampliada a detecção de rotas Google incorporadas para incluir SignIn, OAuth, GSI, ServiceLogin e AccountChooser no host accounts.google.com.
+- Mantido o aviso sem tentativa de contornar restrições do Google e a opção explícita de abrir externamente.
+- Atualizadas as notas de segurança e do provedor Venice. Nenhum teste/build foi executado.
