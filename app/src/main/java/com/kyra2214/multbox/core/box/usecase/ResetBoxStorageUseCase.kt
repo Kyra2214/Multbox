@@ -2,7 +2,7 @@ package com.kyra2214.multbox.core.box.usecase
 
 import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.ProfileCleanupResult
-import com.kyra2214.multbox.core.box.model.BoxProfile
+import com.kyra2214.multbox.core.box.model.BoxLifecycleState
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionRepository
 import com.kyra2214.multbox.core.identity.AccountAssociationRepository
@@ -29,6 +29,18 @@ class ResetBoxStorageUseCase(
     ): ResetBoxStorageResult {
         if (!confirmed) return ResetBoxStorageResult.Cancelled
         val current = repository.findById(id) ?: return ResetBoxStorageResult.NotFound
+        val reset = try {
+            current.resetProfile()
+        } catch (error: IllegalArgumentException) {
+            return ResetBoxStorageResult.Failed(
+                error.message ?: "Feche a Box antes de limpar os dados do perfil."
+            )
+        }
+        if (current.lifecycleState == BoxLifecycleState.ACTIVE) {
+            return ResetBoxStorageResult.Failed(
+                "Feche a Box antes de limpar os dados do perfil."
+            )
+        }
 
         when (val cleanup = profileDataCleaner.deleteProfile(id, current.profileGeneration)) {
             ProfileCleanupResult.RemovedOrAbsent -> Unit
@@ -39,7 +51,6 @@ class ResetBoxStorageUseCase(
         }
 
         return try {
-            val reset = current.resetProfile()
             repository.update(reset)
             sessionRepository.deleteSnapshot(id)
             accountRepository.observeForBox(id).first().forEach { association ->
