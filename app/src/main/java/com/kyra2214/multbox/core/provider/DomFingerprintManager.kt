@@ -12,11 +12,11 @@ class DomFingerprintManager(
             snapshot.candidates
                 .map { "${it.tag}|${it.testId.orEmpty()}|${it.role.orEmpty()}" }
                 .sorted()
-                .forEach(::appendLine)
+                .forEach { appendLine(it) }
         }
         val hash = MessageDigest.getInstance("SHA-256")
             .digest(canonical.toByteArray(Charsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(byte) }
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
         val previous = repository.latest(snapshot.providerKey)
         val comparison = DomFingerprintComparison(
             firstObservation = previous == null,
