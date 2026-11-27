@@ -23,3 +23,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 ### 2026-11-27 (continuação)
 - Documentadas limitações de diretório de dados por processo, inicialização WebView e pool finito de workers em `docs/WEBVIEW_LIMITATIONS.md`.
 - Mantida como pendente a prova técnica de isolamento; não foi declarada comprovação sem código e validação.
+
+### 2026-11-27 (continuação)
+- Adicionado protótipo Kotlin para associar WebViews a perfis AndroidX Multi-Profile por Box em `poc/src/main/java/com/kyra2214/multbox/poc/WebViewProfileFactory.kt`.
+- Documentada a estratégia preferencial/fallback em `docs/ISOLATION_DESIGN.md` e atualizados os documentos de arquitetura e limitações.
+- Definida política de ciclo de vida, persistência e retenção em `docs/LIFECYCLE_AND_DATA_POLICY.md`.
+- A prova prática permanece pendente de integração ao projeto Android e validação final.
