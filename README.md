@@ -72,7 +72,7 @@ A primeira integração de referência será a interface web da Venice AI. O des
 - DisconnectAccount: desconectar e limpar os dados de autenticação daquela Box.
 - CredentialSafety: não armazenar senhas em texto puro nem interceptar tokens.
 
-O e-mail poderá ser identificado apenas quando o próprio serviço o expuser de forma acessível ou quando o usuário informar um apelido. Não presumir que o Multbox conseguirá ler automaticamente a conta autenticada.
+O e-mail/apelido é informado pelo usuário; o estado conectado também é confirmado manualmente. O Multbox não presume que conseguirá ler automaticamente a conta autenticada. A autenticação ocorre no site dentro do perfil isolado. Google pode bloquear WebViews incorporadas; o app avisa e oferece abertura externa sem prometer transferência de cookies.
 
 ### 6. SessionManager e ResourceManager
 - NavigationSnapshot: URL e estado de navegação recuperável.
@@ -185,7 +185,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 
 ### Fase 3 — BrowserEngine
 - [x] Integrar Android WebView.
-- [ ] Implementar barra de endereço e controles.
+- [x] Implementar barra de endereço e controles.
 - [x] Implementar navegação e estados de carregamento.
 - [x] Tratar erros HTTP e SSL sem ignorar certificados inválidos.
 - [x] Implementar permissões web com consentimento.
@@ -202,7 +202,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [ ] Comprovar que login em uma Box não aparece em outra.
 - [x] Implementar limpeza seletiva por Box e geração de perfil.
 - [ ] Comprovar que limpar uma Box não afeta as demais.
-- [ ] Documentar limitações por versão Android/WebView.
+- [x] Documentar limitações por versão Android/WebView.
 **Entrega:** isolamento demonstrado, não apenas presumido.
 
 ### Fase 5 — Persistência e Multi-Box
@@ -215,13 +215,13 @@ A extração automática não será prometida para qualquer site. Cada plataform
 **Entrega:** múltiplas sessões gerenciáveis.
 
 ### Fase 6 — IdentityManager
-- [ ] Implementar associação de conta por Box.
-- [ ] Permitir login manual nos sites.
-- [ ] Testar “Entrar com Google” quando suportado.
-- [ ] Implementar autenticação externa quando exigida.
-- [ ] Exibir estado da sessão.
-- [ ] Permitir desconectar e limpar uma sessão.
-- [ ] Validar que contas e cookies não se misturam.
+- [x] Implementar associação de conta por Box.
+- [x] Permitir login manual nos sites.
+- [ ] Testar “Entrar com Google” quando suportado (validação final).
+- [x] Implementar autenticação externa quando exigida, com aviso de que cookies podem não retornar à Box.
+- [x] Exibir estado da sessão, com confirmação manual pelo usuário.
+- [x] Permitir desconectar e limpar uma sessão.
+- [ ] Validar que contas e cookies não se misturam (validação final).
 **Entrega:** logins independentes por Box, conforme suporte dos sites.
 
 ### Fase 7 — Venice
@@ -348,11 +348,11 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 24% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 25% (consultar `RESUME_SESSION.md`).
 
 **Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
-**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Concluído na Fase 3:** estados de carregamento, progresso, falhas HTTP e SSL com cancelamento seguro de certificados inválidos. **Concluído na Fase 3:** permissões de câmera, microfone, localização e seletor de arquivos com confirmação contextual e permissões Android em tempo de execução. **Concluído na Fase 3:** abertura externa por ação explícita e encaminhamento de esquemas permitidos com gesto do usuário. **Concluído na Fase 3:** política de compatibilidade por perfil, armazenamento DOM, cookies próprios do perfil e bloqueio padrão de cookies de terceiros. **Implementado na Fase 4:** perfil AndroidX Multi-Profile por Box, geração persistida, APIs de armazenamento por perfil e limpeza seletiva com confirmação. Permanecem pendentes as comprovações finais e o fallback de processos caso algum provedor alvo não ofereça MULTI_PROFILE. **Concluído na Fase 5:** persistência Room de URL, título, rolagem e Box selecionada, com restauração ao reabrir. **Concluído na Fase 5:** suspensão e retomada no ciclo de vida do aplicativo, com destruição/recriação da WebView e preservação do perfil. **Concluído na Fase 5:** persistência, restauração, suspensão/retomada, recuperação após encerramento e limite dinâmico de Boxes conforme memória disponível. **Próximo submódulo:** Fase 6, associação de conta por Box. A prova prática de isolamento permanece pendente de validação final.
+**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Concluído na Fase 3:** estados de carregamento, progresso, falhas HTTP e SSL com cancelamento seguro de certificados inválidos. **Concluído na Fase 3:** permissões de câmera, microfone, localização e seletor de arquivos com confirmação contextual e permissões Android em tempo de execução. **Concluído na Fase 3:** abertura externa por ação explícita e encaminhamento de esquemas permitidos com gesto do usuário. **Concluído na Fase 3:** política de compatibilidade por perfil, armazenamento DOM, cookies próprios do perfil e bloqueio padrão de cookies de terceiros. **Implementado na Fase 4:** perfil AndroidX Multi-Profile por Box, geração persistida, APIs de armazenamento por perfil e limpeza seletiva com confirmação. Permanecem pendentes as comprovações finais e o fallback de processos caso algum provedor alvo não ofereça MULTI_PROFILE. **Concluído na Fase 5:** persistência Room de URL, título, rolagem e Box selecionada, com restauração ao reabrir. **Concluído na Fase 5:** suspensão e retomada no ciclo de vida do aplicativo, com destruição/recriação da WebView e preservação do perfil. **Concluído na Fase 5:** persistência, restauração, suspensão/retomada, recuperação após encerramento e limite dinâmico de Boxes conforme memória disponível. **Concluído na Fase 6:** associação por Box, login manual, estado informado pelo usuário, orientação de compatibilidade Google, abertura externa e desconexão com limpeza do perfil. Testes Google e isolamento entre contas ficam na validação final. **Próximo submódulo:** Fase 7, ProviderRegistry e VeniceAdapter. A prova prática de isolamento permanece pendente de validação final.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
