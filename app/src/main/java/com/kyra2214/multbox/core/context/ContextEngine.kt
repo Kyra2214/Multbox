@@ -91,6 +91,7 @@ class ContextEngine {
         val normalized = normalize(snapshot)
         val markdown = buildString {
             appendHeader(metadata, normalized.providerKey, normalized.conversationTitle)
+            appendLine("- Box ID: ${normalized.boxId}")
             appendSource(normalized.sourceUrl, normalized.capturedAtEpochMillis)
             appendMetadata(metadata)
             appendLine("## Histórico da conversa")
@@ -114,12 +115,13 @@ class ContextEngine {
 
     fun composeRawCapture(
         capture: RawPageCapture,
-        metadata: ContextMetadata
+        metadata: ContextMetadata,
+        extraWarnings: List<String> = emptyList()
     ): ContextDocument {
         val warnings = listOf(
             "Captura bruta do conteúdo principal da página; papéis de usuário/assistente ainda não foram confirmados.",
             "Elementos de interface podem estar misturados ao histórico. Revise o conteúdo antes de compartilhar."
-        )
+        ) + extraWarnings
         val markdown = buildString {
             appendHeader(metadata, capture.providerKey, capture.pageTitle)
             appendLine("- Box ID: ${capture.boxId}")
