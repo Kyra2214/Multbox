@@ -17,8 +17,9 @@
 - Fase 2: concluída.
 - Fase 3: concluída (WebView, navegação, erros, permissões, handoff externo e política de compatibilidade por perfil).
 - Fase 4: implementação de perfis, acesso a armazenamento e limpeza seletiva concluída; comprovação cruzada pendente para validação final. Fallback de processos permanece condicional à ausência de MULTI_PROFILE em provedores alvo.
-- Próximo bloco executável: Fase 5, SessionManager e persistência de navegação.
-- Percentual geral: 21% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 5: snapshots de navegação e seleção persistente implementados.
+- Próximo submódulo: suspensão e retomada de Boxes.
+- Percentual geral: 22% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
