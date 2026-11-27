@@ -199,3 +199,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - O candidato é aberto pelo Room e verificado; em falha, os arquivos anteriores são restaurados.
 - Adicionada confirmação explícita na tela de recuperação e reinício da Activity após restauração bem-sucedida.
 - Não existe reparo automático de banco corrompido; é necessário um backup válido.
+
+### 2026-11-27 (extração Venice)
+- Criado VeniceConversationExtractor com descoberta heurística por data-testid, data-message-id e classes de mensagem.
+- Criado parser para ConversationSnapshot/NormalizedMessage e ConversationExtractionValidator para detectar ausência de papéis, baixa contagem e mensagens ambíguas.
+- Gerar Contexto tenta extração estruturada somente após toque; se incompleta, usa captura Markdown bruta e inclui avisos no documento.
+- A extração estruturada não foi validada contra o DOM real da Venice; inspeção em execução permanece pendente.
