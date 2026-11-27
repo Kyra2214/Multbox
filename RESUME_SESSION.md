@@ -3,7 +3,7 @@
 ## Estado geral
 - Repositório: https://github.com/Kyra2214/Multbox
 - Branch: main
-- Último commit: be5291b806acb9029380a94605f7f81942131491
+- Último commit: ba8e092cc04ab39430334438986d54ec43eb5c6a
 - Progresso estimado: 37%
 - ZIP: não gerar; o usuário determinou trabalho diretamente no GitHub.
 - Testes/builds/validações: não executados; ficam para a fase final.
@@ -44,7 +44,7 @@
 - `DeleteBoxUseCase`, `ResetBoxStorageUseCase` e `DisconnectAccountUseCase` recusam operar sobre Box ativa antes de iniciar limpeza destrutiva.
 
 ## Continuação
-- `SessionManager` agora usa mutex por Box para ordenar saves e deletes; uma gravação atrasada não pode recriar um snapshot removido.
+- `SessionManager` usa mutex por Box para ordenar saves e deletes; a entrada na Box aguarda saves pendentes antes de restaurar URL/rolagem.
 - `docs/ARCHITECTURE.md` foi alinhado à estratégia AndroidX Multi-Profile atual, sem afirmar que processos dedicados já existem.
 - `GoogleSignInCompatibility` agora reconhece rotas SignIn, OAuth, GSI, ServiceLogin e AccountChooser no host oficial de contas Google; o app apenas avisa e oferece abertura externa explícita.
 
