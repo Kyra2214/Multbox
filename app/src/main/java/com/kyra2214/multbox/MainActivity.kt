@@ -19,8 +19,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kyra2214.multbox.core.error.AppErrorController
+import com.kyra2214.multbox.core.box.usecase.SelectedBoxStore
 import com.kyra2214.multbox.data.database.DatabaseProvider
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
+import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
 import com.kyra2214.multbox.ui.theme.MultboxTheme
 
@@ -46,6 +48,8 @@ private fun MultboxNavigation() {
     val repository = remember(context) {
         RoomBoxRepository(DatabaseProvider.get(context).boxDao())
     }
+    val profileDataCleaner = remember { WebViewProfileDataCleaner() }
+    val selectedBoxStore = remember { SelectedBoxStore() }
 
     LaunchedEffect(currentError?.id) {
         currentError?.let { error ->
@@ -68,7 +72,12 @@ private fun MultboxNavigation() {
             modifier = androidx.compose.ui.Modifier.padding(contentPadding)
         ) {
             composable("dashboard") {
-                BoxDashboardScreen(repository = repository)
+                BoxDashboardScreen(
+                    repository = repository,
+                    profileDataCleaner = profileDataCleaner,
+                    selectedBoxStore = selectedBoxStore,
+                    onError = errorController::report
+                )
             }
         }
     }
