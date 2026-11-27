@@ -12,6 +12,7 @@ data class BoxProfile(
     val id: String,
     val displayName: String,
     val iconKey: String? = null,
+    val profileGeneration: Int = 0,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
     val lastUsedAtEpochMillis: Long? = null,
@@ -23,6 +24,7 @@ data class BoxProfile(
         require(id.isNotBlank()) { "Box id must not be blank." }
         require(displayName.isNotBlank()) { "Box name must not be blank." }
         require(displayName == displayName.trim()) { "Box name must not contain leading or trailing whitespace." }
+        require(profileGeneration >= 0) { "Profile generation must be non-negative." }
         require(createdAtEpochMillis >= 0L) { "Creation time must be non-negative." }
         require(updatedAtEpochMillis >= createdAtEpochMillis) {
             "Update time cannot precede creation time."
