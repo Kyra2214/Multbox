@@ -36,6 +36,7 @@ import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 @Composable
 fun BoxWebViewHost(
     boxId: String,
+    profileGeneration: Int,
     initialUrl: String?,
     controller: BrowserController,
     onMediaPermissionRequest: (PermissionRequest) -> Unit,
@@ -56,7 +57,7 @@ fun BoxWebViewHost(
 
     LaunchedEffect(boxId) {
         runCatching {
-            WebViewProfileFactory(context).createForBox(boxId).apply {
+            WebViewProfileFactory(context).createForBox(boxId, profileGeneration).apply {
                 WebViewCompatibilityConfigurator().configure(this)
 
                 webViewClient = object : WebViewClient() {
