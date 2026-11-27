@@ -244,3 +244,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Corrigido o cleaner para respeitar o booleano retornado por ProfileStore.deleteProfile().
 - Se o provedor não aceitar a exclusão, a operação retorna falha e os metadados da Box não são removidos como se a limpeza tivesse sido concluída.
 - Atualizada a documentação de isolamento. Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (proteção do ciclo de vida em ações destrutivas)
+- Exclusão de Box agora recusa operar quando o perfil ainda está ACTIVE.
+- Redefinição e desconexão preparam a nova geração antes da limpeza e recusam Boxes ativas, evitando apagar o perfil e falhar depois por estado inválido.
+- Documentada a exigência de fechar a Box antes de excluir, redefinir ou desconectar.
+- Nenhum teste, build ou validação foi executado.
