@@ -145,7 +145,6 @@ fun BoxBrowserScreen(
             profile = profile!!,
             snapshot = snapshot,
             sessionManager = sessionManager,
-            lifecycleManager = lifecycleManager,
             isForeground = isForeground,
             onError = onError,
             modifier = modifier
@@ -158,7 +157,6 @@ private fun BrowserWorkspace(
     profile: BoxProfile,
     snapshot: BoxSessionSnapshot?,
     sessionManager: SessionManager,
-    lifecycleManager: BoxLifecycleManager,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
