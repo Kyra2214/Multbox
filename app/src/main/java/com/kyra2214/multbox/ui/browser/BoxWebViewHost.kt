@@ -34,6 +34,7 @@ import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.core.session.SessionManager
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun BoxWebViewHost(
@@ -77,8 +78,11 @@ fun BoxWebViewHost(
     }
 
     LaunchedEffect(boxId, profileGeneration) {
-        runCatching {
-            WebViewProfileFactory(context).createForBox(boxId, profileGeneration).apply {
+        var candidate: WebView? = null
+        try {
+            val created = WebViewProfileFactory(context).createForBox(boxId, profileGeneration)
+            candidate = created
+            created.apply {
                 var restoredScroll = false
                 WebViewCompatibilityConfigurator().configure(this)
 
@@ -247,9 +251,19 @@ fun BoxWebViewHost(
                 }
                 loadUrl(initialUrl?.takeIf(String::isNotBlank) ?: "about:blank")
             }
-        }.onSuccess { created ->
             webView = created
-        }.onFailure { error ->
+            candidate = null
+        } catch (cancelled: CancellationException) {
+            candidate?.let { view ->
+                runCatching { view.stopLoading() }
+                runCatching { view.destroy() }
+            }
+            throw cancelled
+        } catch (error: Exception) {
+            candidate?.let { view ->
+                runCatching { view.stopLoading() }
+                runCatching { view.destroy() }
+            }
             creationError = error.message ?: "Não foi possível iniciar o perfil de navegação."
             latestOnError("Box indisponível", creationError.orEmpty())
         }
