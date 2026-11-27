@@ -108,7 +108,7 @@ fun BoxWebViewHost(
                         ) {
                             Uri.Builder()
                                 .scheme("https")
-                                .host(pageUri.host)
+                                .authority(pageUri.host)
                                 .apply {
                                     if (pageUri.port >= 0) port(pageUri.port)
                                 }
@@ -151,7 +151,7 @@ fun BoxWebViewHost(
                             return false
                         }
                         if (!navigation.isForMainFrame) return true
-                        if (navigation.hasGesture) {
+                        if (navigation.hasGesture()) {
                             latestOnExternalNavigation(uri.toString())
                         } else {
                             latestOnError(

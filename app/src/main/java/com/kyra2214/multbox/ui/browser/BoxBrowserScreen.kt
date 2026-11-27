@@ -26,6 +26,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,8 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardActions
-import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -464,11 +464,9 @@ private fun BrowserWorkspace(
     DisposableEffect(profile.id) {
         onDispose {
             latestMediaPrompt?.request?.deny()
-            latestLocationPrompt?.callback?.invoke(
-                latestLocationPrompt.origin,
-                false,
-                false
-            )
+            latestLocationPrompt?.let { prompt ->
+                prompt.callback.invoke(prompt.origin, false, false)
+            }
             latestFilePrompt?.callback?.onReceiveValue(null)
         }
     }

@@ -64,7 +64,7 @@ class IsolatedBoxWebFeatures(
             page.host.equals(uri.host, ignoreCase = true) &&
             page.port == uri.port
         ) {
-            Uri.Builder().scheme("https").host(page.host).apply { if (page.port >= 0) port(page.port) }.build().toString()
+            Uri.Builder().scheme("https").authority(page.host).apply { if (page.port >= 0) port(page.port) }.build().toString()
         } else null
         val request = WebDownloadRequest(
             url = url,
