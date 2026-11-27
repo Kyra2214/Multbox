@@ -362,3 +362,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - `BoxWebViewHost`: `onPermissionRequestCanceled` não deixa mais uma exceção tardia de `deny()` derrubar o app.
 - Lidos nesta parte: SessionManager, SelectedBoxStore, BoxLifecycleManager/ResourceManager/Policy, BoxProfile, casos de uso (criar, clonar, excluir, redefinir, desconectar), BoxWebViewHost, fábrica/limpeza/identidade de perfil, extrator e parser Venice, validador, ContextEngine. Ainda não lidos linha a linha: `BoxBrowserScreen` (exceto trechos), `ContextVersionManager`/`ContextMarkdownParser`/`ProjectMemoryManager`, repositórios Room, `DatabaseRestoreManager`/`RecoveryArchive`, `ExternalNavigationHandler`, `IsolatedContextCapture`.
 - Nenhum build ou teste executado.
+
+### 2026-11-27 (correção do teclado e alternância rápida de Boxes)
+- Declarado `adjustResize` para a Activity principal e para os quatro workers, para que a janela acompanhe o IME sem deslocamentos imprevisíveis durante a digitação em campos da página.
+- Adicionado atalho `Boxes` no navegador principal. O seletor lista as Boxes cadastradas, identifica a atual e troca diretamente para a escolhida, mantendo o dashboard fora do caminho.
+- Nenhum teste, build ou validação foi executado, conforme a regra do projeto; o comportamento do teclado será confirmado na instalação no aparelho.
