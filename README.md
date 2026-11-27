@@ -186,8 +186,8 @@ A extração automática não será prometida para qualquer site. Cada plataform
 ### Fase 3 — BrowserEngine
 - [x] Integrar Android WebView.
 - [ ] Implementar barra de endereço e controles.
-- [ ] Implementar navegação e estados de carregamento.
-- [ ] Tratar erros HTTP e SSL sem ignorar certificados inválidos.
+- [x] Implementar navegação e estados de carregamento.
+- [x] Tratar erros HTTP e SSL sem ignorar certificados inválidos.
 - [ ] Implementar permissões web com consentimento.
 - [ ] Implementar abertura externa para sites incompatíveis.
 **Entrega:** navegador funcional dentro de uma Box.
@@ -346,11 +346,11 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 15% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 16% (consultar `RESUME_SESSION.md`).
 
 **Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
-**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Próximo submódulo:** consolidar estados de carregamento e falhas de navegação. A prova prática de isolamento permanece pendente de validação final.
+**Concluído:** Fase 1, fundação Android com Gradle, Compose, navegação, tema e tratamento central de erros. Na Fase 2, BoxProfile/estados, RoomDatabase/BoxRepository, BoxDashboard e clonagem segura de configurações já foram implementados. **Concluído na Fase 3:** WebView isolada integrada ao workspace da Box, com rota própria e encerramento do componente ao sair. **Concluído na Fase 3:** barra de endereço HTTP/HTTPS e controles voltar, avançar, atualizar e parar. **Concluído na Fase 3:** estados de carregamento, progresso, falhas HTTP e SSL com cancelamento seguro de certificados inválidos. **Próximo submódulo:** permissões web com consentimento contextual. A prova prática de isolamento permanece pendente de validação final.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
