@@ -262,3 +262,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Ampliada a detecção de rotas Google incorporadas para incluir SignIn, OAuth, GSI, ServiceLogin e AccountChooser no host accounts.google.com.
 - Mantido o aviso sem tentativa de contornar restrições do Google e a opção explícita de abrir externamente.
 - Atualizadas as notas de segurança e do provedor Venice. Nenhum teste/build foi executado.
+
+### 2026-11-27 (consistência de snapshots de sessão)
+- SessionManager agora serializa gravações e exclusões de snapshot por Box usando o mesmo mutex.
+- Uma gravação antiga em andamento não pode terminar depois da exclusão e recriar um snapshot obsoleto.
+- Atualizada a arquitetura para refletir AndroidX WebKit Multi-Profile no processo principal; o fallback por sufixo/processos continua futuro e condicionado à necessidade comprovada.
+- Nenhum teste, build ou validação foi executado.
