@@ -75,6 +75,18 @@ data class BoxProfile(
         )
     }
 
+    fun resetProfile(atEpochMillis: Long = System.currentTimeMillis()): BoxProfile {
+        require(lifecycleState != BoxLifecycleState.ACTIVE) { "Close the Box before clearing its profile data." }
+        require(profileGeneration < Int.MAX_VALUE) { "Profile generation limit reached." }
+        require(atEpochMillis >= updatedAtEpochMillis) { "Update time cannot move backwards." }
+        return copy(
+            profileGeneration = profileGeneration + 1,
+            lifecycleState = BoxLifecycleState.CREATED,
+            updatedAtEpochMillis = atEpochMillis,
+            lastError = null
+        )
+    }
+
     fun markUsed(atEpochMillis: Long = System.currentTimeMillis()): BoxProfile {
         require(atEpochMillis >= updatedAtEpochMillis) { "Update time cannot move backwards." }
         return copy(
