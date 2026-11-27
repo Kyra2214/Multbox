@@ -14,9 +14,10 @@
 - Fase 1: concluída.
 - Fase 2: BoxProfile e estados implementados.
 - Fase 1: concluída (fundação Android, Gradle, Compose, navegação, tema e tratamento global de erros).
-- Fase 2: concluída (BoxProfile, Room, dashboard, CRUD com confirmação e clonagem segura).
-- Próximo submódulo: Fase 3, BrowserEngine/WebView e controles de navegação.
-- Percentual geral: 13% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 2: concluída.
+- Fase 3: submódulo 1 concluído (integração WebView isolada no workspace).
+- Próximo submódulo: Fase 3, barra de endereço e controles de navegação.
+- Percentual geral: 14% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
