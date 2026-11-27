@@ -9,6 +9,10 @@ import android.webkit.WebResourceResponse
 import android.webkit.SafeBrowsingResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.PermissionRequest
+import android.webkit.GeolocationPermissions
+import android.webkit.ValueCallback
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,11 +37,17 @@ fun BoxWebViewHost(
     boxId: String,
     initialUrl: String?,
     controller: BrowserController,
+    onMediaPermissionRequest: (PermissionRequest) -> Unit,
+    onGeolocationRequest: (String, GeolocationPermissions.Callback) -> Unit,
+    onFileChooserRequest: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val latestOnError by rememberUpdatedState(onError)
+    val latestOnMediaPermissionRequest by rememberUpdatedState(onMediaPermissionRequest)
+    val latestOnGeolocationRequest by rememberUpdatedState(onGeolocationRequest)
+    val latestOnFileChooserRequest by rememberUpdatedState(onFileChooserRequest)
     var webView by remember(boxId) { mutableStateOf<WebView?>(null) }
     var creationError by remember(boxId) { mutableStateOf<String?>(null) }
 
@@ -129,6 +139,42 @@ fun BoxWebViewHost(
                     }
                 }
                 webChromeClient = object : WebChromeClient() {
+                    override fun onPermissionRequest(request: PermissionRequest) {
+                        val requested = request.resources.toSet()
+                        val supported = setOf(
+                            PermissionRequest.RESOURCE_VIDEO_CAPTURE,
+                            PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                        )
+                        if (requested.isNotEmpty() && supported.containsAll(requested)) {
+                            latestOnMediaPermissionRequest(request)
+                        } else {
+                            request.deny()
+                        }
+                    }
+
+                    override fun onGeolocationPermissionsShowPrompt(
+                        origin: String?,
+                        callback: GeolocationPermissions.Callback?
+                    ) {
+                        if (origin != null && callback != null) {
+                            latestOnGeolocationRequest(origin, callback)
+                        } else {
+                            callback?.invoke(origin.orEmpty(), false, false)
+                        }
+                    }
+
+                    override fun onShowFileChooser(
+                        view: WebView?,
+                        filePathCallback: ValueCallback<Array<Uri>>?,
+                        fileChooserParams: FileChooserParams?
+                    ): Boolean {
+                        if (filePathCallback == null || fileChooserParams == null) return false
+                        return latestOnFileChooserRequest(filePathCallback, fileChooserParams)
+                    }
+
+                    override fun onPermissionRequestCanceled(request: PermissionRequest?) {
+                        request?.deny()
+                    }
                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
                         controller.onProgressChanged(newProgress)
                     }
