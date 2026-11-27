@@ -5,7 +5,7 @@
 | Parâmetro | Decisão | Justificativa |
 |---|---|---|
 | minSdk | 28 (Android 9) | Disponibiliza `WebView.setDataDirectorySuffix()`, API necessária para separar diretórios de dados por processo. |
-| compileSdk | 36 | Alinha a compilação à plataforma Android 16 disponível no ciclo atual. |
+| compileSdk | 37 | Alinha a compilação à plataforma Android 16 disponível no ciclo atual. |
 | targetSdk | 36 | Atende ao requisito publicado pelo Google Play para novos apps e atualizações a partir de 31/08/2026. |
 | Linguagem | Kotlin | Diretriz do roadmap. |
 | UI | Jetpack Compose | Diretriz do roadmap. |
@@ -21,7 +21,7 @@ A arquitetura deverá usar processos WebView distintos, cada um inicializado com
 
 ## Política de SDK
 
-- Manter `compileSdk = 36` e `targetSdk = 36` como baseline inicial.
+- Manter `compileSdk = 37` e `targetSdk = 36` como baseline inicial.
 - Atualizar targetSdk conforme os requisitos de distribuição e compatibilidade evoluírem.
 - Não confundir targetSdk com minSdk: targetSdk define o comportamento/política de plataforma; minSdk define a versão Android mínima instalada.
 - A decisão de minSdk 28 é uma decisão de produto para habilitar a API de diretório WebView por processo. Se uma estratégia futura suportar isolamento robusto em versões anteriores, a compatibilidade poderá ser reavaliada.
