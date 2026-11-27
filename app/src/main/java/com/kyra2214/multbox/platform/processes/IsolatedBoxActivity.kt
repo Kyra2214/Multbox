@@ -283,7 +283,9 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
     private fun sendSnapshot() {
         val view = webView ?: return
         val id = boxId ?: return
-        sessionClient?.sendSnapshot(id, view.url, view.title, view.scrollX, view.scrollY)
+        runCatching {
+            sessionClient?.sendSnapshot(id, view.url, view.title, view.scrollX, view.scrollY)
+        }
     }
 
     override fun onPause() {
@@ -374,7 +376,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             if (rendererRecoveryCount < MAX_RENDERER_RECOVERIES) {
                 rendererRecoveryCount += 1
                 intent.putExtra(EXTRA_RENDERER_RECOVERY_COUNT, rendererRecoveryCount)
-                view.url?.takeIf(::isSafeHttpsUrl)?.let { intent.putExtra(EXTRA_URL, it) }
+                view.url?.takeIf { isSafeHttpsUrl(it) }?.let { intent.putExtra(EXTRA_URL, it) }
                 intent.putExtra(EXTRA_SCROLL_X, view.scrollX.coerceAtLeast(0))
                 intent.putExtra(EXTRA_SCROLL_Y, view.scrollY.coerceAtLeast(0))
                 runOnUiThread { if (!isFinishing && !isDestroyed) recreate() }
