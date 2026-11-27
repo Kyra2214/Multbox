@@ -3,6 +3,7 @@ package com.kyra2214.multbox.core.box.usecase
 import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.ProfileCleanupResult
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.core.box.model.BoxLifecycleState
 import com.kyra2214.multbox.core.session.SessionRepository
 import com.kyra2214.multbox.core.identity.AccountAssociationRepository
 import kotlinx.coroutines.CancellationException
@@ -26,6 +27,11 @@ class DeleteBoxUseCase(
     ): DeleteBoxResult {
         if (!confirmed) return DeleteBoxResult.Cancelled
         val profile = repository.findById(id) ?: return DeleteBoxResult.NotFound
+        if (profile.lifecycleState == BoxLifecycleState.ACTIVE) {
+            return DeleteBoxResult.Failed(
+                "Feche a Box antes de excluí-la para liberar o perfil de navegação."
+            )
+        }
 
         when (val cleanup = profileDataCleaner.deleteProfile(id, profile.profileGeneration)) {
             ProfileCleanupResult.RemovedOrAbsent -> Unit
