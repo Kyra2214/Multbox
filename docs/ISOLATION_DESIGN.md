@@ -33,6 +33,12 @@ O configurador de compatibilidade usa `WebViewCompat.getProfile(webView).getCook
 
 Configurações padrão: JavaScript e DOM Storage habilitados para compatibilidade de aplicações web; acesso a arquivos/conteúdo local bloqueado; mixed content bloqueado; Safe Browsing habilitado; pop-ups automáticos desabilitados; reprodução de mídia exige gesto do usuário.
 
+## Acesso e limpeza por perfil
+
+`BoxProfileStorageAccess` obtém CookieManager, WebStorage e ServiceWorkerController a partir de `WebViewCompat.getProfile(webView)`, evitando os controladores globais do perfil Default. A limpeza parcial da WebView ativa remove cookies, WebStorage e HTTP cache do perfil associado. A API não oferece um comando direto para apagar Cache Storage de todos os Service Workers; a exclusão completa de um perfil inativo usa `ProfileStore.deleteProfile()`, que agenda a remoção de todos os dados do perfil de forma assíncrona.
+
+Cada Box mantém `profileGeneration`. O nome do perfil deriva do ID imutável e da geração. Uma futura ação de redefinição poderá avançar a geração para abrir um perfil vazio sem reutilizar os dados antigos; a remoção física da geração anterior continuará sujeita às regras de liberação do ProfileStore.
+
 ## Limites ainda não comprovados
 
 A documentação do AndroidX afirma que cada Profile mantém seus próprios dados e cita cookies como exemplo; ela fornece interfaces por perfil para armazenamento web e Service Workers. Ainda precisamos comprovar no conjunto de versões de WebView alvo o isolamento de:
