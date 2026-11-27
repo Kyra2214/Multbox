@@ -50,3 +50,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Centralizadas versões Room/KSP/Coroutines no catálogo Gradle.
 - Ajustada combinação AGP/Kotlin para AGP 9.3.1 + Kotlin 2.4.21, dentro da faixa de compatibilidade documentada pelo Kotlin.
 - Criado diretório de exportação de schemas Room; nenhum build/teste foi executado.
+
+### 2026-11-27 (BoxDashboard)
+- Criada tela Compose `BoxDashboardScreen` para observar e apresentar Boxes persistidas pelo Room.
+- Conectado o shell principal ao `RoomBoxRepository` e ao estado global de erros.
+- A tela exibe estado vazio e cartões com nome, estado e site inicial; ações CRUD permanecem no próximo submódulo.
