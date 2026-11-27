@@ -289,6 +289,7 @@ private fun MultboxNavigation() {
                 Button(onClick = {
                     recoveryImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
                 }) { Text("Restaurar backup .zip") }
+                Button(onClick = ::recheckDatabase) { Text("Verificar novamente") }
             }
         }
     }
