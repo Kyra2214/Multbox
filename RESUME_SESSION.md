@@ -10,9 +10,9 @@
 - ZIP: não gerar; usuário determinou trabalho diretamente no GitHub.
 
 ## Progresso
-- Fase 0: 4 submódulos concluídos (auditoria inicial; baseline Android/dispositivos-alvo; arquitetura modular; limitações WebView).
-- Próximo submódulo: Fase 0, implementar prova técnica de isolamento por perfil/processo.
-- Percentual geral: 4% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 0: 5 itens documentais concluídos; prova técnica de isolamento parcialmente implementada em Kotlin e pendente de integração/validação.
+- Próximo submódulo: Fase 1, criar a fundação Android e integrar o protótipo de perfis.
+- Percentual geral: 5% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
@@ -23,9 +23,13 @@
 - Definido baseline Android em `docs/ANDROID_BASELINE.md`: minSdk 28, compileSdk 36, targetSdk 36.
 - Definida arquitetura modular em `docs/ARCHITECTURE.md`.
 - Documentadas restrições WebView em `docs/WEBVIEW_LIMITATIONS.md`.
+- Criado protótipo Kotlin em `poc/src/main/java/com/kyra2214/multbox/poc/WebViewProfileFactory.kt`.
+- Registrada estratégia em `docs/ISOLATION_DESIGN.md`.
+- Definida política de ciclo de vida em `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
 ## Pendências de implementação
-- Implementar prova técnica de isolamento por perfil/processo.
+- Integrar `WebViewProfileFactory` ao projeto Android.
+- Validar isolamento de cookies, Local Storage, IndexedDB, Cache Storage e Service Workers somente na fase final.
 - Documentar limitações reais do Android WebView e isolamento por processo/perfil.
 - Implementar fundação Android e módulos conforme ordem oficial.
 
