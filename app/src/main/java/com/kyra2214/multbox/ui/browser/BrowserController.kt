@@ -6,13 +6,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+data class BrowserLoadError(
+    val title: String,
+    val message: String,
+    val failingUrl: String? = null
+)
+
 data class BrowserUiState(
     val currentUrl: String = "",
     val pageTitle: String = "",
     val isLoading: Boolean = false,
     val progress: Int = 0,
     val canGoBack: Boolean = false,
-    val canGoForward: Boolean = false
+    val canGoForward: Boolean = false,
+    val lastError: BrowserLoadError? = null
 )
 
 class BrowserController {
@@ -34,6 +41,7 @@ class BrowserController {
     fun navigate(address: String): Boolean {
         val normalized = normalizeAddress(address) ?: return false
         val view = webView ?: return false
+        _state.value = _state.value.copy(lastError = null)
         view.loadUrl(normalized)
         _state.value = _state.value.copy(currentUrl = normalized)
         return true
@@ -60,7 +68,8 @@ class BrowserController {
         _state.value = _state.value.copy(
             currentUrl = url.orEmpty(),
             isLoading = true,
-            progress = 0
+            progress = 0,
+            lastError = null
         )
         updateNavigationAvailability(view)
     }
@@ -75,9 +84,10 @@ class BrowserController {
     }
 
     fun onProgressChanged(progress: Int) {
+        val normalized = progress.coerceIn(0, 100)
         _state.value = _state.value.copy(
-            progress = progress.coerceIn(0, 100),
-            isLoading = progress < 100
+            progress = normalized,
+            isLoading = normalized < 100
         )
     }
 
@@ -85,9 +95,17 @@ class BrowserController {
         _state.value = _state.value.copy(pageTitle = title.orEmpty())
     }
 
-    fun onLoadFailed(view: WebView) {
-        _state.value = _state.value.copy(isLoading = false)
-        updateNavigationAvailability(view)
+    fun onLoadFailed(
+        view: WebView?,
+        title: String,
+        message: String,
+        failingUrl: String? = null
+    ) {
+        _state.value = _state.value.copy(
+            isLoading = false,
+            lastError = BrowserLoadError(title, message, failingUrl)
+        )
+        view?.let(::updateNavigationAvailability)
     }
 
     fun onRendererGone(view: WebView) {
@@ -95,7 +113,11 @@ class BrowserController {
         _state.value = _state.value.copy(
             isLoading = false,
             canGoBack = false,
-            canGoForward = false
+            canGoForward = false,
+            lastError = BrowserLoadError(
+                title = "Processo da página encerrado",
+                message = "A renderização desta Box foi encerrada. Abra a Box novamente."
+            )
         )
     }
 
