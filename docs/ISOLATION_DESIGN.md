@@ -27,6 +27,12 @@ Se o provedor WebView não oferecer MULTI_PROFILE, a aplicação não deve cair 
 
 O fallback de processos é mais complexo: o sufixo é único por processo, precisa ser definido antes de inicializar `android.webkit`, e exige um pool finito de workers. A implementação desse fallback será feita somente se a compatibilidade observada exigir.
 
+## Política de cookies e compatibilidade
+
+O configurador de compatibilidade usa `WebViewCompat.getProfile(webView).getCookieManager()` para aplicar a política ao perfil da Box, evitando o CookieManager global do perfil Default. Cookies próprios são aceitos; cookies de terceiros ficam bloqueados por padrão. A política pode ser ampliada futuramente por preferência explícita, sem alterar o isolamento entre perfis.
+
+Configurações padrão: JavaScript e DOM Storage habilitados para compatibilidade de aplicações web; acesso a arquivos/conteúdo local bloqueado; mixed content bloqueado; Safe Browsing habilitado; pop-ups automáticos desabilitados; reprodução de mídia exige gesto do usuário.
+
 ## Limites ainda não comprovados
 
 A documentação do AndroidX afirma que cada Profile mantém seus próprios dados e cita cookies como exemplo; ela fornece interfaces por perfil para armazenamento web e Service Workers. Ainda precisamos comprovar no conjunto de versões de WebView alvo o isolamento de:
