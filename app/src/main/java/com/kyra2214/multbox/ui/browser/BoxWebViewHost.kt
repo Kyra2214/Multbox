@@ -64,7 +64,12 @@ fun BoxWebViewHost(
                         error: SslError?
                     ) {
                         handler?.cancel()
-                        view?.let(controller::onLoadFailed)
+                        controller.onLoadFailed(
+                            view,
+                            "Conexão segura bloqueada",
+                            "O certificado SSL do site não foi aceito. A navegação foi cancelada.",
+                            error?.url
+                        )
                         latestOnError(
                             "Conexão segura bloqueada",
                             "O certificado SSL do site não foi aceito. A navegação foi cancelada."
@@ -77,11 +82,14 @@ fun BoxWebViewHost(
                         error: android.webkit.WebResourceError?
                     ) {
                         if (request?.isForMainFrame == true) {
-                            view?.let(controller::onLoadFailed)
-                            latestOnError(
+                            val description = error?.description?.toString() ?: "Não foi possível carregar este endereço."
+                            controller.onLoadFailed(
+                                view,
                                 "Falha ao carregar a página",
-                                error?.description?.toString() ?: "Não foi possível carregar este endereço."
+                                description,
+                                request.url.toString()
                             )
+                            latestOnError("Falha ao carregar a página", description)
                         }
                     }
 
@@ -89,7 +97,10 @@ fun BoxWebViewHost(
                         view: WebView?,
                         detail: android.webkit.RenderProcessGoneDetail?
                     ): Boolean {
-                        if (view != null) controller.onRendererGone(view)
+                        if (view != null) {
+                            controller.onRendererGone(view)
+                            webView = null
+                        }
                         latestOnError(
                             "A página foi encerrada",
                             "O processo de renderização do site foi encerrado. Reabra a Box para continuar."
