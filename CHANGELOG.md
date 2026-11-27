@@ -205,3 +205,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criado parser para ConversationSnapshot/NormalizedMessage e ConversationExtractionValidator para detectar ausência de papéis, baixa contagem e mensagens ambíguas.
 - Gerar Contexto tenta extração estruturada somente após toque; se incompleta, usa captura Markdown bruta e inclui avisos no documento.
 - A extração estruturada não foi validada contra o DOM real da Venice; inspeção em execução permanece pendente.
+
+### 2026-11-27 (ProjectMemory)
+- Criados ProjectMemory e ProjectReference, DAO/Repository Room e migração 6→7.
+- Context Metadata carrega regras, objetivo, decisões, progresso, pendências, problemas e próxima tarefa do projeto ativo.
+- Metadados confirmados são persistidos por projeto; links Markdown são indexados em referências com deduplicação por URL.
+- Importação confirmada restaura memória do projeto a partir das seções conhecidas do Markdown.
+- Adicionada tela de referências para abrir e remover links associados ao projeto.
+- Criado docs/PROJECT_MEMORY.md.
