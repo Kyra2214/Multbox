@@ -31,10 +31,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardOptions
@@ -43,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionManager
+import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
@@ -70,18 +75,50 @@ fun BoxBrowserScreen(
     boxId: String,
     repository: BoxRepository,
     sessionManager: SessionManager,
+    lifecycleManager: BoxLifecycleManager,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var profile by remember(boxId) { mutableStateOf<BoxProfile?>(null) }
     var snapshot by remember(boxId) { mutableStateOf<BoxSessionSnapshot?>(null) }
     var loading by remember(boxId) { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    var isForeground by remember(boxId) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
 
     LaunchedEffect(boxId) {
         loading = true
         profile = repository.findById(boxId)
         snapshot = sessionManager.restoreSnapshot(boxId)
         loading = false
+        if (profile != null) lifecycleManager.activate(boxId)
+    }
+
+    DisposableEffect(lifecycleOwner, boxId) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    isForeground = false
+                    lifecycleManager.suspend(boxId)
+                }
+                Lifecycle.Event.ON_START -> {
+                    scope.launch {
+                        sessionManager.awaitPendingSave(boxId)
+                        snapshot = sessionManager.restoreSnapshot(boxId)
+                        isForeground = true
+                        lifecycleManager.activate(boxId)
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            lifecycleManager.suspend(boxId)
+        }
     }
 
     when {
@@ -108,6 +145,8 @@ fun BoxBrowserScreen(
             profile = profile!!,
             snapshot = snapshot,
             sessionManager = sessionManager,
+            lifecycleManager = lifecycleManager,
+            isForeground = isForeground,
             onError = onError,
             modifier = modifier
         )
@@ -119,6 +158,8 @@ private fun BrowserWorkspace(
     profile: BoxProfile,
     snapshot: BoxSessionSnapshot?,
     sessionManager: SessionManager,
+    lifecycleManager: BoxLifecycleManager,
+    isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -200,6 +241,18 @@ private fun BrowserWorkspace(
             is ExternalNavigationResult.Blocked -> onError("Navegação bloqueada", result.reason)
             is ExternalNavigationResult.Failed -> onError("Não foi possível abrir externamente", result.reason)
         }
+    }
+
+    if (!isForeground) {
+        Column(
+            modifier = modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Box suspensa", style = MaterialTheme.typography.titleLarge)
+            Text("A sessão será retomada quando o aplicativo voltar ao primeiro plano.")
+        }
+        return
     }
 
     Column(modifier = modifier.fillMaxSize()) {
