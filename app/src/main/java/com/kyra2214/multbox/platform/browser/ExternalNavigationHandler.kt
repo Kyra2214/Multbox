@@ -22,7 +22,12 @@ class ExternalNavigationHandler(
             ?: return ExternalNavigationResult.Blocked("O endereço não possui um protocolo válido.")
 
         val intent = when (scheme) {
-            "http", "https" -> Intent(Intent.ACTION_VIEW, uri)
+            "http", "https" -> {
+                if (uri.host.isNullOrBlank()) {
+                    return ExternalNavigationResult.Blocked("Endereço HTTP/HTTPS sem host válido.")
+                }
+                Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+            }
             "mailto", "tel", "sms", "smsto", "geo", "market" -> {
                 Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
             }
@@ -42,26 +47,32 @@ class ExternalNavigationHandler(
             return ExternalNavigationResult.Blocked("Link de aplicativo inválido.")
         }
 
-        val fallbackUrl = parsed.getStringExtra("browser_fallback_url")
-        parsed.removeExtra("browser_fallback_url")
-        parsed.component = null
-        parsed.selector = null
-        parsed.setPackage(null)
-        parsed.addCategory(Intent.CATEGORY_BROWSABLE)
+        if (parsed.action != Intent.ACTION_VIEW) {
+            return ExternalNavigationResult.Blocked("Ação de Intent não permitida.")
+        }
 
-        if (parsed.resolveActivity(context.packageManager) != null) {
-            return launch(parsed)
+        val fallbackUrl = parsed.getStringExtra("browser_fallback_url")
+        val target = parsed.data
+        val scheme = target?.scheme?.lowercase()
+        if (target != null && scheme in ALLOWED_INTENT_SCHEMES) {
+            val safeIntent = Intent(Intent.ACTION_VIEW, target)
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+            return launch(safeIntent)
         }
 
         val fallback = fallbackUrl?.let(Uri::parse)
         if (fallback != null &&
-            fallback.scheme in setOf("http", "https") &&
+            fallback.scheme?.lowercase() in setOf("http", "https") &&
             !fallback.host.isNullOrBlank()
         ) {
-            return launch(Intent(Intent.ACTION_VIEW, fallback))
+            return launch(
+                Intent(Intent.ACTION_VIEW, fallback).addCategory(Intent.CATEGORY_BROWSABLE)
+            )
         }
 
-        return ExternalNavigationResult.Failed("Nenhum aplicativo compatível foi encontrado.")
+        return ExternalNavigationResult.Blocked(
+            "O link intent não contém um destino permitido."
+        )
     }
 
     private fun launch(intent: Intent): ExternalNavigationResult {
@@ -75,5 +86,11 @@ class ExternalNavigationHandler(
                 error.message ?: "O Android bloqueou a abertura deste endereço."
             )
         }
+    }
+
+    private companion object {
+        val ALLOWED_INTENT_SCHEMES = setOf(
+            "http", "https", "mailto", "tel", "sms", "smsto", "geo", "market"
+        )
     }
 }
