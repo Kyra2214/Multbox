@@ -56,6 +56,7 @@ private fun BoxProfile.toEntity(): BoxEntity =
         id = id,
         displayName = displayName,
         iconKey = iconKey,
+        providerKey = providerKey,
         profileGeneration = profileGeneration,
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
