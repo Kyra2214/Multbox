@@ -10,3 +10,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criado `docs/REPOSITORY_AUDIT.md` com inventário, commit de referência, limitações da inspeção e pendências.
 - Criado `RESUME_SESSION.md` para retomada precisa da execução.
 - Nenhum teste, build ou validação foi executado, conforme instrução do usuário.
+
+### 2026-11-27 (continuação)
+- Definido baseline inicial: minSdk 28, compileSdk 36 e targetSdk 36.
+- Registradas plataformas-alvo e implicações de `WebView.setDataDirectorySuffix()` em `docs/ANDROID_BASELINE.md`.
+- Nenhuma configuração Gradle, build ou teste foi executado nesta etapa.
