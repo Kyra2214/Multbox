@@ -108,10 +108,12 @@ fun BoxWebViewHost(
                         ) {
                             Uri.Builder()
                                 .scheme("https")
-                                .authority(pageUri.host)
-                                .apply {
-                                    if (pageUri.port >= 0) port(pageUri.port)
-                                }
+                                .encodedAuthority(
+                                    buildString {
+                                        append(pageUri.host)
+                                        if (pageUri.port >= 0) append(':').append(pageUri.port)
+                                    }
+                                )
                                 .build()
                                 .toString()
                         } else {
