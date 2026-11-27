@@ -68,9 +68,13 @@ Features Compose podem separar:
 
 Room será responsável por metadados de Box, provedores, projetos e versões de contexto. Dados internos do Chromium/WebView permanecerão nos diretórios gerenciados pelo WebView. Não copiar manualmente bancos internos do Chromium. A cópia de perfil, quando suportada, será limitada a configurações explícitas e preferências não sensíveis; cookies e credenciais não serão clonados por padrão.
 
-## Multi-Box e processos
+## Multi-Box e perfis WebView
 
-O processo principal não inicializa WebView. Processos dedicados recebem um identificador de perfil/slot antes da primeira chamada ao pacote `android.webkit`, aplicam um sufixo de diretório único e só então criam WebViews. A estratégia concreta de alocação, quantidade de workers e recuperação será definida no documento de isolamento, respeitando limitações do Android.
+A estratégia atual do MVP usa AndroidX WebKit Multi-Profile no processo principal. Cada Box recebe um nome de perfil persistente derivado do ID imutável e da geração; a WebView é associada com `WebViewCompat.setProfile()` imediatamente após sua criação e antes de configurar settings, clients ou navegar. O `ProfileStore` gerencia o armazenamento de cada perfil.
+
+O app verifica `WebViewFeature.MULTI_PROFILE` em runtime e bloqueia a abertura de Boxes se o provedor instalado não oferecer esse recurso. Não há fallback silencioso para o perfil Default. O fallback por processos dedicados e `WebView.setDataDirectorySuffix()` permanece uma alternativa futura, condicionada à necessidade comprovada e a uma implementação própria de workers/IPC; não faz parte do caminho atual.
+
+O MVP mantém um limite dinâmico de WebViews ativas para controlar RAM. Snapshots de navegação são gravados com debounce e serialização por Box: operações de salvar e excluir usam o mesmo mutex, evitando que uma gravação atrasada ressuscite um snapshot já removido.
 
 ## Convenções
 
