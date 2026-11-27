@@ -27,3 +27,11 @@ A general Box data reset also removes the WebView profile and marks associated a
 ## Context documents
 
 Generated and imported Markdown documents are stored locally in the Room database and versioned by Box/project. They are not uploaded by the app. Copy, export, and share are separate user-initiated actions. Shared files are written to the app cache and exposed through a non-exported FileProvider with temporary read grants. Imported files are read only after the user selects them and are previewed before saving.
+
+## WebView hardening
+
+The default profile policy blocks mixed content, file access, content access, file-to-file access, universal file access, automatic JavaScript popups and multiple windows. Safe Browsing is enabled on supported Android versions. Third-party cookies are disabled by default. TLS certificate errors are cancelled. External intents are restricted to ACTION_VIEW and an explicit URI-scheme allowlist.
+
+## Database and cleanup safety
+
+A startup SQLite integrity check gates access to the main UI. Corrupt or unavailable databases are not automatically deleted or recreated. Box profile deletion is verified by querying the profile store after the delete request. Session and lifecycle persistence errors are surfaced instead of cancelling shared application scopes.
