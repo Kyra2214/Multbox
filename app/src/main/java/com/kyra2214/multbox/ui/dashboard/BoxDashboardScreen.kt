@@ -15,6 +15,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +41,7 @@ import com.kyra2214.multbox.core.identity.AccountSessionStatus
 import com.kyra2214.multbox.core.identity.AccountAssociationRepository
 import com.kyra2214.multbox.core.identity.DisconnectAccountResult
 import com.kyra2214.multbox.core.identity.DisconnectAccountUseCase
+import com.kyra2214.multbox.core.provider.ProviderRegistry
 import com.kyra2214.multbox.core.box.usecase.CreateBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.CloneBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxResult
@@ -58,6 +61,7 @@ fun BoxDashboardScreen(
     sessionRepository: SessionRepository,
     accountRepository: AccountAssociationRepository,
     identityManager: IdentityManager,
+    providerRegistry: ProviderRegistry,
     onError: (String, String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -67,7 +71,7 @@ fun BoxDashboardScreen(
     val selectedBoxId by selectedBoxStore.selectedBoxId.collectAsState()
     val scope = rememberCoroutineScope()
 
-    val createBox = remember(repository) { CreateBoxUseCase(repository) }
+    val createBox = remember(repository, providerRegistry) { CreateBoxUseCase(repository, providerRegistry) }
     val renameBox = remember(repository) { RenameBoxUseCase(repository) }
     val cloneBox = remember(repository) { CloneBoxUseCase(repository) }
     val resetBoxStorage = remember(repository, profileDataCleaner, sessionRepository, accountRepository) {
@@ -85,6 +89,8 @@ fun BoxDashboardScreen(
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var createName by remember { mutableStateOf("") }
+    var createProviderKey by remember { mutableStateOf(ProviderRegistry.DEFAULT_PROVIDER_KEY) }
+    var providerMenuExpanded by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<BoxProfile?>(null) }
     var renameValue by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<BoxProfile?>(null) }
@@ -117,6 +123,7 @@ fun BoxDashboardScreen(
                     BoxProfileCard(
                         profile = profile,
                         identityManager = identityManager,
+                        providerRegistry = providerRegistry,
                         selected = profile.id == selectedBoxId,
                         onSelect = {
                             scope.launch {
@@ -158,6 +165,7 @@ fun BoxDashboardScreen(
         FloatingActionButton(
             onClick = {
                 createName = ""
+                createProviderKey = ProviderRegistry.DEFAULT_PROVIDER_KEY
                 showCreateDialog = true
             },
             modifier = Modifier
@@ -185,7 +193,7 @@ fun BoxDashboardScreen(
                     enabled = createName.isNotBlank(),
                     onClick = {
                         scope.launch {
-                            runCatching { createBox(createName) }
+                            runCatching { createBox(createName, createProviderKey) }
                                 .onSuccess { created ->
                                     selectedBoxStore.select(created.id)
                                     showCreateDialog = false
@@ -252,6 +260,8 @@ fun BoxDashboardScreen(
         BoxAccountDialog(
             boxId = target.id,
             boxName = target.displayName,
+            providerKey = target.providerKey,
+            providerName = providerRegistry.get(target.providerKey)?.displayName ?: target.providerKey,
             identityManager = identityManager,
             onDismiss = { accountTarget = null },
             onDisconnect = {
@@ -274,7 +284,7 @@ fun BoxDashboardScreen(
                     scope.launch {
                         when (val result = disconnectAccount(
                             boxId = target.id,
-                            providerKey = "venice",
+                            providerKey = target.providerKey,
                             confirmed = true
                         )) {
                             DisconnectAccountResult.Disconnected -> disconnectTarget = null
@@ -379,6 +389,7 @@ fun BoxDashboardScreen(
 private fun BoxProfileCard(
     profile: BoxProfile,
     identityManager: IdentityManager,
+    providerRegistry: ProviderRegistry,
     selected: Boolean,
     onSelect: () -> Unit,
     onOpen: () -> Unit,
@@ -389,7 +400,8 @@ private fun BoxProfileCard(
     onDelete: () -> Unit
 ) {
     val accounts by identityManager.observeForBox(profile.id).collectAsState(initial = emptyList())
-    val veniceAccount = accounts.firstOrNull { it.providerKey == "venice" }
+    val provider = providerRegistry.get(profile.providerKey)
+    val providerAccount = accounts.firstOrNull { it.providerKey == profile.providerKey }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -423,15 +435,15 @@ private fun BoxProfileCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = veniceAccount?.let { account ->
+                text = providerAccount?.let { account ->
                     val status = when (account.sessionStatus) {
                         AccountSessionStatus.CONNECTED -> "conectada"
                         AccountSessionStatus.EXPIRED -> "expirada"
                         AccountSessionStatus.DISCONNECTED -> "desconectada"
                         AccountSessionStatus.UNKNOWN -> "não verificada"
                     }
-                    "Venice: ${account.displayLabel ?: "conta vinculada"} · $status"
-                } ?: "Venice: nenhuma conta associada",
+                    "${provider?.displayName ?: profile.providerKey}: ${account.displayLabel ?: "conta vinculada"} · $status"
+                } ?: "${provider?.displayName ?: profile.providerKey}: nenhuma conta associada",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
