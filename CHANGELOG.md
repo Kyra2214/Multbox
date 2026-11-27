@@ -67,3 +67,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Implementado `CloneBoxUseCase` e ação Clonar no dashboard.
 - A clonagem gera novo ID/perfil e copia somente nome derivado, ícone e URL inicial; não copia cookies, logins, tokens ou armazenamento web.
 - Fase 2 do BoxManager concluída; próximo bloco do roadmap: BrowserEngine.
+
+### 2026-11-27 (BrowserEngine inicial)
+- Integrado Android WebView ao workspace individual da Box usando o perfil AndroidX Multi-Profile.
+- Criadas rotas de navegação para abrir uma Box a partir do dashboard.
+- Configurados JavaScript e DOM Storage, bloqueio de acesso a arquivos/conteúdo local e mixed content.
+- Erros SSL cancelam a navegação; falhas de carregamento e encerramento do renderer são reportadas.
+- A WebView é encerrada ao sair do workspace; barra de endereço e controles permanecem no próximo submódulo.
+- Não foram executados builds ou testes.
