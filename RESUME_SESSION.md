@@ -3,7 +3,7 @@
 ## Estado geral
 - Repositório: https://github.com/Kyra2214/Multbox
 - Branch: main
-- Último commit: ${chu.result.commit_sha}
+- Último commit: ce6fdce77f7a25f1290a6b63be0279da3aaf66bd
 - Progresso estimado: 36%
 - ZIP: não gerar; o usuário determinou trabalho diretamente no GitHub.
 - Testes/builds/validações: não executados; ficam para a fase final.
@@ -12,7 +12,7 @@
 - Fundação Android Kotlin/Compose, Room, BoxManager, CRUD, clonagem segura.
 - BrowserEngine, navegação, permissões, tratamento TLS e navegação externa.
 - AndroidX WebKit Multi-Profile por Box, identidade estável de perfil e geração, limpeza seletiva.
-- Capability guard no dashboard: identifica o provedor WebView, informa pacote/versão e bloqueia Abrir quando MULTI_PROFILE não existe, sem cair no perfil Default.
+- Capability guard no dashboard e no workspace: identifica o provedor WebView, informa pacote/versão e bloqueia abertura quando MULTI_PROFILE não existe, inclusive em rota restaurada, sem cair no perfil Default.
 - SessionManager, snapshots, seleção persistente, suspensão/retomada e gestão dinâmica de recursos.
 - ProviderRegistry, VeniceAdapter e GenericWebAdapter.
 - IdentityManager com associação de conta por Box e login manual.
