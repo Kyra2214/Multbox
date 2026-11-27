@@ -30,6 +30,8 @@ internal object IsolatedSessionProtocol {
     const val DESCRIPTOR = "com.kyra2214.multbox.platform.processes.IsolatedSessionIpc"
     const val TRANSACTION_SAVE_SNAPSHOT = IBinder.FIRST_CALL_TRANSACTION
     const val TRANSACTION_SAVE_CONTEXT = IBinder.FIRST_CALL_TRANSACTION + 1
+    const val TRANSACTION_LIST_BOXES = IBinder.FIRST_CALL_TRANSACTION + 2
+    const val TRANSACTION_SWITCH_BOX = IBinder.FIRST_CALL_TRANSACTION + 3
 }
 
 /**
@@ -61,6 +63,31 @@ class IsolatedSessionService : Service() {
 
     override fun onBind(intent: Intent?): IBinder = object : Binder() {
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+            if (code == IsolatedSessionProtocol.TRANSACTION_LIST_BOXES) {
+                data.enforceInterface(IsolatedSessionProtocol.DESCRIPTOR)
+                val currentBoxId = data.readString()
+                val boxes = listBoxesForCaller(Binder.getCallingPid(), currentBoxId).orEmpty()
+                reply?.writeNoException()
+                reply?.writeInt(boxes.size)
+                boxes.forEach { box ->
+                    reply?.writeString(box.id)
+                    reply?.writeString(box.displayName)
+                    reply?.writeString(box.providerKey)
+                }
+                return true
+            }
+            if (code == IsolatedSessionProtocol.TRANSACTION_SWITCH_BOX) {
+                data.enforceInterface(IsolatedSessionProtocol.DESCRIPTOR)
+                val currentBoxId = data.readString()
+                val targetBoxId = data.readString()
+                val thirdPartyCookiesEnabled = data.readInt() != 0
+                val launched = switchBoxForCaller(
+                    Binder.getCallingPid(), currentBoxId, targetBoxId, thirdPartyCookiesEnabled
+                )
+                reply?.writeNoException()
+                reply?.writeInt(if (launched) 1 else 0)
+                return true
+            }
             if (code == IsolatedSessionProtocol.TRANSACTION_SAVE_CONTEXT) {
                 data.enforceInterface(IsolatedSessionProtocol.DESCRIPTOR)
                 handleSaveContext(
@@ -86,6 +113,47 @@ class IsolatedSessionService : Service() {
             handleSave(Binder.getCallingPid(), boxId, url, title, scrollX, scrollY)
             return true
         }
+    }
+
+    private fun listBoxesForCaller(pid: Int, currentBoxId: String?): List<com.kyra2214.multbox.data.database.entity.BoxEntity>? {
+        if (currentBoxId.isNullOrBlank()) return null
+        val sender = callerSlot(pid) ?: return null
+        val allocator = WorkerSlotAllocator(SharedPreferencesWorkerSlotStore(applicationContext))
+        if (allocator.slotOf(currentBoxId) != sender) return null
+        return DatabaseProvider.get(applicationContext).boxDao().findAllForWorkerIpc()
+    }
+
+    private fun switchBoxForCaller(
+        pid: Int, currentBoxId: String?, targetBoxId: String?, thirdPartyCookiesEnabled: Boolean
+    ): Boolean {
+        if (currentBoxId.isNullOrBlank() || targetBoxId.isNullOrBlank() || currentBoxId == targetBoxId) return false
+        val sender = callerSlot(pid) ?: return false
+        val database = DatabaseProvider.get(applicationContext)
+        val allocator = WorkerSlotAllocator(SharedPreferencesWorkerSlotStore(applicationContext))
+        if (allocator.slotOf(currentBoxId) != sender) return false
+        val target = database.boxDao().findByIdForWorkerIpc(targetBoxId) ?: return false
+        val slot = when (val allocation = runCatching { allocator.allocate(target.id) }.getOrNull()) {
+            is com.kyra2214.multbox.core.isolation.SlotAllocation.Assigned -> allocation.slot
+            else -> return false
+        }
+        val snapshot = database.sessionDao().findByBoxIdForWorkerIpc(target.id)
+        val url = snapshot?.lastUrl?.takeIf(IsolatedBoxActivity::isSafeHttpsUrl)
+            ?: target.startUrl?.takeIf(IsolatedBoxActivity::isSafeHttpsUrl)
+            ?: return false
+        return runCatching {
+            startActivity(
+                Intent(applicationContext, IsolatedBoxLauncher.activityClass(slot))
+                    .putExtra(IsolatedBoxActivity.EXTRA_BOX_ID, target.id)
+                    .putExtra(IsolatedBoxActivity.EXTRA_URL, url)
+                    .putExtra(IsolatedBoxActivity.EXTRA_PROVIDER_KEY, target.providerKey)
+                    .putExtra(IsolatedBoxActivity.EXTRA_BOX_NAME, target.displayName)
+                    .putExtra(IsolatedBoxActivity.EXTRA_SCROLL_X, snapshot?.scrollX ?: 0)
+                    .putExtra(IsolatedBoxActivity.EXTRA_SCROLL_Y, snapshot?.scrollY ?: 0)
+                    .putExtra(IsolatedBoxActivity.EXTRA_THIRD_PARTY_COOKIES, thirdPartyCookiesEnabled)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            true
+        }.getOrDefault(false)
     }
 
     private fun callerSlot(pid: Int): WorkerProcessSlot? {
@@ -157,6 +225,51 @@ class IsolatedSessionClient(private val context: Context) {
     }
 
     /** Returns `false` when the main process is not connected yet; the caller may retry later. */
+    fun listBoxes(currentBoxId: String): List<WorkerBoxOption>? {
+        val target = binder ?: return null
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        return try {
+            data.writeInterfaceToken(IsolatedSessionProtocol.DESCRIPTOR)
+            data.writeString(currentBoxId)
+            if (!target.transact(IsolatedSessionProtocol.TRANSACTION_LIST_BOXES, data, reply, 0)) return null
+            reply.readException()
+            val count = reply.readInt().coerceIn(0, 100)
+            List(count) {
+                WorkerBoxOption(
+                    id = reply.readString().orEmpty(),
+                    name = reply.readString().orEmpty(),
+                    providerKey = reply.readString().orEmpty()
+                )
+            }
+        } catch (_: android.os.RemoteException) {
+            null
+        } finally {
+            data.recycle()
+            reply.recycle()
+        }
+    }
+
+    fun switchToBox(currentBoxId: String, targetBoxId: String, thirdPartyCookiesEnabled: Boolean): Boolean {
+        val target = binder ?: return false
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        return try {
+            data.writeInterfaceToken(IsolatedSessionProtocol.DESCRIPTOR)
+            data.writeString(currentBoxId)
+            data.writeString(targetBoxId)
+            data.writeInt(if (thirdPartyCookiesEnabled) 1 else 0)
+            if (!target.transact(IsolatedSessionProtocol.TRANSACTION_SWITCH_BOX, data, reply, 0)) return false
+            reply.readException()
+            reply.readInt() == 1
+        } catch (_: android.os.RemoteException) {
+            false
+        } finally {
+            data.recycle()
+            reply.recycle()
+        }
+    }
+
     fun sendSnapshot(boxId: String, url: String?, title: String?, scrollX: Int, scrollY: Int): Boolean {
         val target = binder ?: return false
         if (url.isNullOrBlank()) return false
@@ -212,3 +325,6 @@ class IsolatedSessionClient(private val context: Context) {
         binder = null
     }
 }
+
+/** Minimal Box metadata exposed to a worker only after its current slot is authenticated. */
+data class WorkerBoxOption(val id: String, val name: String, val providerKey: String)
