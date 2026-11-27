@@ -63,13 +63,13 @@ fun BoxDashboardScreen(
     val createBox = remember(repository) { CreateBoxUseCase(repository) }
     val renameBox = remember(repository) { RenameBoxUseCase(repository) }
     val cloneBox = remember(repository) { CloneBoxUseCase(repository) }
-    val resetBoxStorage = remember(repository, profileDataCleaner) {
+    val resetBoxStorage = remember(repository, profileDataCleaner, sessionRepository) {
         ResetBoxStorageUseCase(repository, profileDataCleaner, sessionRepository)
     }
     val selectBox = remember(repository, selectedBoxStore) {
         SelectBoxUseCase(selectedBoxStore)
     }
-    val deleteBox = remember(repository, profileDataCleaner) {
+    val deleteBox = remember(repository, profileDataCleaner, sessionRepository) {
         DeleteBoxUseCase(repository, profileDataCleaner, sessionRepository)
     }
 
