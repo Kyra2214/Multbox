@@ -178,3 +178,12 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Adicionada importação de arquivos Markdown/texto e texto colado, sempre com prévia e confirmação antes de salvar.
 - Criado histórico por Box para abrir versões anteriores.
 - Criadas docs/CONTEXT_FORMAT.md e atualização de SECURITY_AND_PRIVACY.md.
+
+### 2026-11-27 (segurança e robustez)
+- WebView bloqueia mixed content, file/content access, file-to-file e universal file access; popups e múltiplas janelas desativados; Safe Browsing habilitado em Android suportado.
+- TLS errors são cancelados e navegação externa restringe Intent ACTION_VIEW e esquemas permitidos.
+- WebView profile cleanup confirma remoção no ProfileStore e retorna falhas explícitas.
+- SessionManager e BoxLifecycleManager isolam falhas de persistência sem cancelar escopos compartilhados.
+- Criado DatabaseHealthMonitor com PRAGMA integrity_check; banco corrompido/indisponível não é apagado ou recriado automaticamente.
+- Criados docs/DATA_INVENTORY.md e docs/RECOVERY.md; SECURITY_AND_PRIVACY.md atualizado.
+- Recuperação/restauração efetiva de banco corrompido continua pendente e registrada.
