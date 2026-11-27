@@ -13,6 +13,8 @@ import android.webkit.WebChromeClient
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,6 +89,8 @@ private data class PendingLocationPrompt(
     val origin: String,
     val callback: GeolocationPermissions.Callback
 )
+
+private const val MAX_IMPORT_CHARACTERS = 5 * 1024 * 1024
 
 private data class PendingFileChooser(
     val callback: ValueCallback<Array<Uri>>,
@@ -226,6 +230,10 @@ private fun BrowserWorkspace(
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
     var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
     var showContextHistory by remember(profile.id) { mutableStateOf(false) }
+    var showImportTextDialog by remember(profile.id) { mutableStateOf(false) }
+    var importPreview by remember(profile.id) { mutableStateOf<String?>(null) }
+    var importTitle by remember(profile.id) { mutableStateOf("Contexto importado.md") }
+    var importSource by remember(profile.id) { mutableStateOf("manual://paste") }
     val contextEngine = remember { ContextEngine() }
 
     val domProbeScript = remember(profile.providerKey, providerRegistry) {
@@ -272,6 +280,42 @@ private fun BrowserWorkspace(
                 Toast.makeText(context, "Arquivo Markdown salvo.", Toast.LENGTH_SHORT).show()
             }.onFailure { error ->
                 onError("Falha ao exportar Markdown", error.message ?: "Erro ao gravar o arquivo.")
+            }
+        }
+    }
+
+    val importMarkdownLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            input.bufferedReader(Charsets.UTF_8).use { reader ->
+                                val builder = StringBuilder()
+                                while (true) {
+                                    val line = reader.readLine() ?: break
+                                    builder.appendLine(line)
+                                    require(builder.length <= MAX_IMPORT_CHARACTERS) {
+                                        "O arquivo excede o limite de importação de 5 MB."
+                                    }
+                                }
+                                builder.toString()
+                            }
+                        } ?: error("Não foi possível abrir o arquivo selecionado.")
+                    }
+                }.onSuccess { markdown ->
+                    if (markdown.isBlank()) {
+                        onError("Arquivo vazio", "O documento não contém Markdown para importar.")
+                    } else {
+                        importTitle = uri.lastPathSegment?.substringAfterLast('/') ?: "Contexto importado.md"
+                        importSource = "content://${uri.authority ?: "document"}/${uri.lastPathSegment ?: "imported"}"
+                        importPreview = markdown
+                    }
+                }.onFailure { error ->
+                    onError("Falha ao importar Markdown", error.message ?: "Erro desconhecido.")
+                }
             }
         }
     }
@@ -412,6 +456,14 @@ private fun BrowserWorkspace(
             }
             TextButton(onClick = { showContextHistory = true }) {
                 Text("Histórico")
+            }
+            TextButton(onClick = {
+                importMarkdownLauncher.launch(arrayOf("text/markdown", "text/plain", "application/octet-stream"))
+            }) {
+                Text("Importar arquivo")
+            }
+            TextButton(onClick = { showImportTextDialog = true }) {
+                Text("Importar texto")
             }
             TextButton(
                 enabled = !isCapturingContext,
@@ -589,6 +641,50 @@ private fun BrowserWorkspace(
             onGenerate = { metadata ->
                 showMetadataDialog = false
                 captureContext(metadata)
+            }
+        )
+    }
+
+    if (showImportTextDialog) {
+        ImportContextTextDialog(
+            onDismiss = { showImportTextDialog = false },
+            onPreview = { markdown ->
+                importTitle = "Texto importado.md"
+                importSource = "manual://paste"
+                importPreview = markdown
+                showImportTextDialog = false
+            }
+        )
+    }
+
+    importPreview?.let { markdown ->
+        ImportContextPreviewDialog(
+            title = importTitle,
+            markdown = markdown,
+            defaultProjectName = profile.displayName,
+            onDismiss = { importPreview = null },
+            onConfirm = { projectName ->
+                scope.launch {
+                    runCatching {
+                        contextVersionManager.saveImported(
+                            boxId = profile.id,
+                            providerKey = profile.providerKey,
+                            projectName = projectName,
+                            title = importTitle,
+                            sourceUrl = importSource,
+                            markdown = markdown
+                        )
+                    }.onSuccess { saved ->
+                        Toast.makeText(
+                            context,
+                            "Contexto importado · versão ${saved.version}.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        importPreview = null
+                    }.onFailure { error ->
+                        onError("Não foi possível importar o contexto", error.message ?: "Erro desconhecido.")
+                    }
+                }
             }
         )
     }
