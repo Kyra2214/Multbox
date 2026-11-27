@@ -154,6 +154,8 @@ private fun MultboxNavigation() {
         compositionScope.launch {
             val health = try {
                 DatabaseHealthMonitor(DatabaseProvider.get(context)).inspect()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 DatabaseHealthResult.Unavailable(
                     error.message ?: "Não foi possível reabrir o banco."
