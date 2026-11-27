@@ -40,6 +40,7 @@ private fun BoxEntity.toDomain(): BoxProfile {
         id = id,
         displayName = displayName,
         iconKey = iconKey,
+        profileGeneration = profileGeneration,
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
         lastUsedAtEpochMillis = lastUsedAtEpochMillis,
