@@ -1,15 +1,14 @@
 package com.kyra2214.multbox.platform.webview
 
-import android.webkit.WebView
+import android.os.Build
 import android.webkit.WebSettings
+import android.webkit.WebView
 import androidx.webkit.WebViewCompat
 
 data class SiteCompatibilityPolicy(
     val javaScriptEnabled: Boolean = true,
     val domStorageEnabled: Boolean = true,
-    val thirdPartyCookiesEnabled: Boolean = false,
-    val allowMixedContent: Boolean = false,
-    val allowPopups: Boolean = false
+    val thirdPartyCookiesEnabled: Boolean = false
 )
 
 class WebViewCompatibilityConfigurator {
@@ -20,16 +19,17 @@ class WebViewCompatibilityConfigurator {
         webView.settings.apply {
             javaScriptEnabled = policy.javaScriptEnabled
             domStorageEnabled = policy.domStorageEnabled
+            databaseEnabled = true
             allowFileAccess = false
             allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
             javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(policy.allowPopups)
-            mixedContentMode = if (policy.allowMixedContent) {
-                WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            } else {
-                WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            setSupportMultipleWindows(false)
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                safeBrowsingEnabled = true
             }
-            safeBrowsingEnabled = true
             mediaPlaybackRequiresUserGesture = true
             loadsImagesAutomatically = true
             useWideViewPort = true
@@ -39,8 +39,8 @@ class WebViewCompatibilityConfigurator {
             cacheMode = WebSettings.LOAD_DEFAULT
         }
 
-        // Use the CookieManager belonging to this WebView's profile, never the
-        // process-wide default CookieManager for profile-specific policy.
+        // Apply cookie policy to this WebView profile, never to a process-wide
+        // default CookieManager shared by unrelated browser profiles.
         val profileCookieManager = WebViewCompat.getProfile(webView).cookieManager
         profileCookieManager.setAcceptCookie(true)
         profileCookieManager.setAcceptThirdPartyCookies(
