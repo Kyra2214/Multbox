@@ -114,3 +114,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criado `WebViewProfileDataCleaner` para exclusão completa do perfil inativo por geração; falhas preservam os metadados.
 - Criado leitor de capacidade runtime do provedor WebView. Fallback por processos permanece pendente caso MULTI_PROFILE não esteja disponível.
 - Isolamento ainda não foi validado; testes ficam para a fase final.
+
+### 2026-11-27 (limpeza seletiva de perfil)
+- Adicionado `ResetBoxStorageUseCase`: exige confirmação, remove o perfil antigo e incrementa a geração para criar uma sessão limpa, preservando nome e configuração da Box.
+- Adicionada ação Limpar dados no dashboard, separada da exclusão da Box.
+- Registrada a decisão de não usar o perfil Default como fallback caso MULTI_PROFILE esteja ausente.
+- Provas práticas de isolamento e compatibilidade de provedores permanecem na validação final.
