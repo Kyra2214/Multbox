@@ -192,3 +192,10 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criado DatabaseRecoveryArchive para exportar banco SQLite e sidecars presentes em ZIP.
 - A exportação é iniciada pelo usuário na tela de recuperação; o Room é fechado antes da cópia e o banco original não é apagado ou substituído.
 - O ZIP é diagnóstico, não reparo. Restauração/reparo de banco corrompido permanece pendente.
+
+### 2026-11-27 (restauração explícita de banco)
+- Criado DatabaseRestoreManager: aceita somente entradas ZIP conhecidas, rejeita duplicatas e caminhos inesperados, limita arquivo a 150 MB e valida cabeçalho SQLite.
+- O banco atual e sidecars são copiados para backup persistente antes da substituição.
+- O candidato é aberto pelo Room e verificado; em falha, os arquivos anteriores são restaurados.
+- Adicionada confirmação explícita na tela de recuperação e reinício da Activity após restauração bem-sucedida.
+- Não existe reparo automático de banco corrompido; é necessário um backup válido.
