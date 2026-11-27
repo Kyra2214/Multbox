@@ -29,7 +29,7 @@ A primeira integração de referência será a interface web da Venice AI. O des
 ### 1. AppShell e interface
 - AppShell: navegação principal, tema, preferências e tratamento global de erros.
 - Dashboard: visão geral das Boxes e ações rápidas.
-- BoxWorkspace: área de navegação da Box selecionada.
+- BoxWorkspace: área de navegação da Box selecionada, com seletor rápido para alternar entre Boxes sem retornar ao dashboard.
 - ContextWorkspace: geração, pré-visualização, edição, cópia, exportação e importação de contexto.
 - Settings: preferências, privacidade, armazenamento e informações do aplicativo.
 
@@ -45,11 +45,13 @@ A primeira integração de referência será a interface web da Venice AI. O des
 ### 3. BrowserEngine
 - WebViewHost: criação e ciclo de vida da WebView.
 - NavigationController: endereço, voltar, avançar, atualizar e parar.
+- QuickBoxSwitcher: alternância direta entre Boxes a partir do navegador.
 - LoadingState: progresso e falhas de carregamento.
 - DownloadManager: downloads iniciados pelo usuário.
 - ExternalNavigation: abertura externa quando um site não funcionar em WebView.
 - SiteCompatibility: JavaScript, cookies, armazenamento web e ajustes de compatibilidade.
 - WebPermissions: câmera, microfone, localização e arquivos com consentimento contextual.
+- SoftInputLayout: redimensionamento previsível da janela quando o teclado virtual aparece.
 
 ### 4. ProfileStorage e isolamento
 - CookieStore: cookies separados por perfil.
