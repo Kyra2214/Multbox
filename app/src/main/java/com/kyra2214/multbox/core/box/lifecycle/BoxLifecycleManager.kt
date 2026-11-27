@@ -47,14 +47,12 @@ class BoxLifecycleManager(
         }
     }
 
-    fun recoverAfterProcessRestart() {
-        scope.launch {
-            repository.observeAll().first()
-                .filter { it.lifecycleState == BoxLifecycleState.ACTIVE }
-                .forEach { stale ->
-                    repository.update(stale.transitionTo(BoxLifecycleState.SUSPENDED))
-                }
-        }
+    suspend fun recoverAfterProcessRestart() {
+        repository.observeAll().first()
+            .filter { it.lifecycleState == BoxLifecycleState.ACTIVE }
+            .forEach { stale ->
+                repository.update(stale.transitionTo(BoxLifecycleState.SUSPENDED))
+            }
     }
 
     private suspend fun suspendRecord(boxId: String) {
