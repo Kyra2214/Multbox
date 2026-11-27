@@ -6,7 +6,6 @@ import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import android.webkit.SafeBrowsingResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.PermissionRequest
@@ -52,10 +51,10 @@ fun BoxWebViewHost(
     val latestOnGeolocationRequest by rememberUpdatedState(onGeolocationRequest)
     val latestOnFileChooserRequest by rememberUpdatedState(onFileChooserRequest)
     val latestOnExternalNavigation by rememberUpdatedState(onExternalNavigation)
-    var webView by remember(boxId) { mutableStateOf<WebView?>(null) }
-    var creationError by remember(boxId) { mutableStateOf<String?>(null) }
+    var webView by remember(boxId, profileGeneration) { mutableStateOf<WebView?>(null) }
+    var creationError by remember(boxId, profileGeneration) { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(boxId) {
+    LaunchedEffect(boxId, profileGeneration) {
         runCatching {
             WebViewProfileFactory(context).createForBox(boxId, profileGeneration).apply {
                 WebViewCompatibilityConfigurator().configure(this)
