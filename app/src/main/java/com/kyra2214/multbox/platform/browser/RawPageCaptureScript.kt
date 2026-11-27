@@ -20,7 +20,7 @@ object RawPageCaptureScript {
           ]);
           const tick = String.fromCharCode(96);
           const fence = tick.repeat(3);
-          const text = (value) => (value || '').replace(/\\u00a0/g, ' ').replace(/[ \\t]+/g, ' ').trim();
+          const text = (value) => (value || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
 
           function render(node) {
             if (node.nodeType === Node.TEXT_NODE) return text(node.nodeValue);
@@ -33,13 +33,13 @@ object RawPageCaptureScript {
             if (tag === 'PRE') {
               const code = element.querySelector('code');
               const languageClass = code ? (code.className || '') : '';
-              const match = languageClass.match(/language-([\\w+-]+)/);
+              const match = languageClass.match(/language-([\w+-]+)/);
               const language = match ? match[1] : '';
               const content = (code || element).textContent || '';
-              return '\\n\\n' + fence + language + '\\n' + content.replace(/\\n+$/, '') + '\\n' + fence + '\\n\\n';
+              return '\n\n' + fence + language + '\n' + content.replace(/\n+$/, '') + '\n' + fence + '\n\n';
             }
 
-            if (tag === 'BR') return '\\n';
+            if (tag === 'BR') return '\n';
             if (tag === 'IMG') {
               const alt = text(element.getAttribute('alt'));
               return alt ? '[' + alt + ']' : '';
@@ -51,10 +51,10 @@ object RawPageCaptureScript {
 
             if (/^H[1-6]$/.test(tag)) {
               const level = Number(tag.substring(1));
-              return '\\n\\n' + '#'.repeat(level) + ' ' + value + '\\n\\n';
+              return '\n\n' + '#'.repeat(level) + ' ' + value + '\n\n';
             }
             if (tag === 'P' || tag === 'DIV' || tag === 'SECTION' || tag === 'ARTICLE') {
-              return '\\n\\n' + value + '\\n\\n';
+              return '\n\n' + value + '\n\n';
             }
             if (tag === 'STRONG' || tag === 'B') return '**' + value + '**';
             if (tag === 'EM' || tag === 'I') return '*' + value + '*';
@@ -64,14 +64,14 @@ object RawPageCaptureScript {
               return href ? '[' + value + '](' + href + ')' : value;
             }
             if (tag === 'BLOCKQUOTE') {
-              return '\\n\\n' + value.split('\\n').map((line) => '> ' + line).join('\\n') + '\\n\\n';
+              return '\n\n' + value.split('\n').map((line) => '> ' + line).join('\n') + '\n\n';
             }
-            if (tag === 'LI') return '\\n- ' + value;
-            if (tag === 'UL' || tag === 'OL') return '\\n' + value + '\\n';
-            if (tag === 'TH' || tag === 'TD') return value.replace(/\\|/g, '\\\\|');
+            if (tag === 'LI') return '\n- ' + value;
+            if (tag === 'UL' || tag === 'OL') return '\n' + value + '\n';
+            if (tag === 'TH' || tag === 'TD') return value.replace(/\|/g, '\\|');
             if (tag === 'TR') {
               const cells = Array.from(element.children).map((cell) => render(cell).trim());
-              return '| ' + cells.join(' | ') + ' |\\n';
+              return '| ' + cells.join(' | ') + ' |\n';
             }
             if (tag === 'TABLE') {
               const rows = Array.from(element.querySelectorAll('tr'));
@@ -82,13 +82,13 @@ object RawPageCaptureScript {
               if (renderedRows.length > 1) {
                 renderedRows.splice(1, 0, '| ' + renderedRows[0].split('|').slice(1, -1).map(() => '---').join(' | ') + ' |');
               }
-              return '\\n\\n' + renderedRows.join('\\n') + '\\n\\n';
+              return '\n\n' + renderedRows.join('\n') + '\n\n';
             }
             return children;
           }
 
           const markdown = render(root)
-            .replace(/\\n{3,}/g, '\\n\\n')
+            .replace(/\n{3,}/g, '\n\n')
             .trim();
 
           return JSON.stringify({
