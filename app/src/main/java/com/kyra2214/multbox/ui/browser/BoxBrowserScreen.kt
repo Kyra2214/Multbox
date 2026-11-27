@@ -4,10 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kyra2214.multbox.core.box.model.BoxProfile
@@ -20,13 +26,24 @@ fun BoxBrowserScreen(
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val profileState = produceState<BoxProfile?>(initialValue = null, boxId) {
-        value = repository.findById(boxId)
-    }
-    val profile = profileState.value
+    var profile by remember(boxId) { mutableStateOf<BoxProfile?>(null) }
+    var loading by remember(boxId) { mutableStateOf(true) }
 
-    if (profile == null) {
-        Column(
+    LaunchedEffect(boxId) {
+        loading = true
+        profile = repository.findById(boxId)
+        loading = false
+    }
+
+    when {
+        loading -> Column(
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CircularProgressIndicator()
+        }
+        profile == null -> Column(
             modifier = modifier
                 .fillMaxSize()
                 .padding(24.dp),
@@ -38,10 +55,9 @@ fun BoxBrowserScreen(
                 color = MaterialTheme.colorScheme.error
             )
         }
-    } else {
-        BoxWebViewHost(
-            boxId = profile.id,
-            initialUrl = profile.startUrl,
+        else -> BoxWebViewHost(
+            boxId = profile!!.id,
+            initialUrl = profile!!.startUrl,
             onError = onError,
             modifier = modifier.fillMaxSize()
         )
