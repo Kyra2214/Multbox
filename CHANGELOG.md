@@ -87,3 +87,10 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Trataram-se erros de carregamento principal, respostas HTTP 4xx/5xx, erros SSL e encerramento do renderer.
 - Certificados inválidos são sempre recusados; nenhuma opção de ignorar SSL foi criada.
 - A UI apresenta erro no workspace e no canal global de Snackbar.
+
+### 2026-11-27 (permissões web)
+- Implementados pedidos de câmera e microfone com consentimento do usuário e permissões Android runtime.
+- Implementado consentimento para geolocalização com permissões aproximada/precisa.
+- Implementado seletor de arquivos com confirmação explícita e Activity Result API.
+- Pedidos não suportados são negados por padrão; callbacks pendentes são recusados ao encerrar o workspace.
+- Nenhum build/teste foi executado.
