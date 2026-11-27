@@ -58,6 +58,8 @@ import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
 import com.kyra2214.multbox.core.box.lifecycle.BoxResourcePolicy
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.context.ContextEngine
+import com.kyra2214.multbox.core.context.ContextDocument
+import com.kyra2214.multbox.core.context.ConversationExtractionValidator
 import com.kyra2214.multbox.core.context.ContextMetadata
 import com.kyra2214.multbox.core.context.ContextVersionManager
 import com.kyra2214.multbox.core.context.ContextRepository
@@ -73,6 +75,8 @@ import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.RawPageCaptureParser
 import com.kyra2214.multbox.platform.browser.RawPageCaptureScript
 import com.kyra2214.multbox.platform.files.ContextFileShareManager
+import com.kyra2214.multbox.providers.venice.VeniceConversationExtractor
+import com.kyra2214.multbox.providers.venice.VeniceConversationExtractionParser
 import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
@@ -242,6 +246,7 @@ private fun BrowserWorkspace(
     var contextWarnings by remember(profile.id) { mutableStateOf<List<String>>(emptyList()) }
     var pendingRawCapture by remember(profile.id) { mutableStateOf<RawPageCapture?>(null) }
     var pendingContextMetadata by remember(profile.id) { mutableStateOf<ContextMetadata?>(null) }
+    var pendingContextDocument by remember(profile.id) { mutableStateOf<ContextDocument?>(null) }
     var pendingExportMarkdown by remember(profile.id) { mutableStateOf<String?>(null) }
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
     var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
@@ -382,8 +387,19 @@ private fun BrowserWorkspace(
         }
     }
 
-    fun captureContext(metadata: ContextMetadata) {
-        isCapturingContext = true
+    fun showContextPreview(
+        capture: RawPageCapture,
+        metadata: ContextMetadata,
+        document: ContextDocument
+    ) {
+        pendingRawCapture = capture
+        pendingContextMetadata = metadata
+        pendingContextDocument = document
+        contextPreview = document.markdown
+        contextWarnings = document.warnings
+    }
+
+    fun captureRawPage(metadata: ContextMetadata, extractionWarnings: List<String>) {
         controller.evaluateJavascript(RawPageCaptureScript.source) { result ->
             runCatching {
                 val capture = RawPageCaptureParser.parse(
@@ -391,12 +407,9 @@ private fun BrowserWorkspace(
                     profile.id,
                     profile.providerKey
                 )
-                capture to contextEngine.composeRawCapture(capture, metadata)
+                capture to contextEngine.composeRawCapture(capture, metadata, extractionWarnings)
             }.onSuccess { (capture, document) ->
-                pendingRawCapture = capture
-                pendingContextMetadata = metadata
-                contextPreview = document.markdown
-                contextWarnings = document.warnings
+                showContextPreview(capture, metadata, document)
             }.onFailure { error ->
                 onError(
                     "Não foi possível gerar o contexto",
@@ -404,6 +417,46 @@ private fun BrowserWorkspace(
                 )
             }
             isCapturingContext = false
+        }
+    }
+
+    fun captureContext(metadata: ContextMetadata) {
+        isCapturingContext = true
+        if (profile.providerKey == "venice") {
+            controller.evaluateJavascript(VeniceConversationExtractor.script) { result ->
+                val extracted = runCatching {
+                    val snapshot = VeniceConversationExtractionParser.parse(
+                        result.orEmpty(),
+                        profile.id,
+                        profile.providerKey
+                    )
+                    val assessment = ConversationExtractionValidator().assess(snapshot)
+                    snapshot to assessment
+                }.getOrNull()
+
+                if (extracted != null && extracted.second.isComplete) {
+                    val snapshot = extracted.first.copy(
+                        extractionWarnings = extracted.second.warnings
+                    )
+                    val document = contextEngine.compose(snapshot, metadata)
+                    val capture = RawPageCapture(
+                        boxId = snapshot.boxId,
+                        providerKey = snapshot.providerKey,
+                        pageTitle = snapshot.conversationTitle ?: profile.displayName,
+                        pageUrl = snapshot.sourceUrl,
+                        capturedAtEpochMillis = snapshot.capturedAtEpochMillis,
+                        rawMarkdown = document.markdown
+                    )
+                    showContextPreview(capture, metadata, document)
+                    isCapturingContext = false
+                } else {
+                    val warnings = extracted?.second?.warnings
+                        ?: listOf("O extrator Venice não retornou uma estrutura legível.")
+                    captureRawPage(metadata, warnings)
+                }
+            }
+        } else {
+            captureRawPage(metadata, emptyList())
         }
     }
 
@@ -711,6 +764,7 @@ private fun BrowserWorkspace(
             onOpen = { document ->
                 pendingRawCapture = null
                 pendingContextMetadata = null
+                pendingContextDocument = null
                 contextWarnings = emptyList()
                 contextPreview = document.markdown
                 showContextHistory = false
@@ -760,17 +814,18 @@ private fun BrowserWorkspace(
                         runCatching { ContextFileShareManager.share(context, markdown, fileName) }
                             .onFailure { error -> onError("Não foi possível compartilhar", error.message ?: "Erro desconhecido.") }
                     }) { Text("Compartilhar") }
-                    if (pendingRawCapture != null && pendingContextMetadata != null) {
+                    if (pendingRawCapture != null && pendingContextMetadata != null && pendingContextDocument != null) {
                         TextButton(onClick = {
                             val capture = pendingRawCapture
                             val metadata = pendingContextMetadata
-                            if (capture != null && metadata != null) {
+                            val document = pendingContextDocument
+                            if (capture != null && metadata != null && document != null) {
                                 scope.launch {
                                     runCatching {
                                         contextVersionManager.save(
                                             capture,
                                             metadata,
-                                            contextEngine.composeRawCapture(capture, metadata)
+                                            document
                                         )
                                     }.onSuccess { saved ->
                                         Toast.makeText(
@@ -780,6 +835,7 @@ private fun BrowserWorkspace(
                                         ).show()
                                         pendingRawCapture = null
                                         pendingContextMetadata = null
+                                        pendingContextDocument = null
                                     }.onFailure { error ->
                                         onError(
                                             "Não foi possível salvar o contexto",
