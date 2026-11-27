@@ -39,6 +39,10 @@ Configurações padrão: JavaScript e DOM Storage habilitados para compatibilida
 
 Cada Box mantém `profileGeneration`. O nome do perfil deriva do ID imutável e da geração. Uma futura ação de redefinição poderá avançar a geração para abrir um perfil vazio sem reutilizar os dados antigos; a remoção física da geração anterior continuará sujeita às regras de liberação do ProfileStore.
 
+## Comportamento quando Multi-Profile não está disponível
+
+O dashboard consulta a capacidade do provedor WebView instalado e apresenta pacote/versão quando `MULTI_PROFILE` não está disponível. A ação Abrir fica desabilitada nesse estado. O app não cria uma WebView no perfil Default como fallback, evitando que duas Boxes compartilhem cookies ou armazenamento por acidente. Atualizar o Android System WebView/provedor e reabrir o app permite reavaliar a capacidade. O fallback multi-processo ainda não foi implementado; ele permanece uma decisão técnica separada e não é ativado sem prova de necessidade.
+
 ## Limites ainda não comprovados
 
 A documentação do AndroidX afirma que cada Profile mantém seus próprios dados e cita cookies como exemplo; ela fornece interfaces por perfil para armazenamento web e Service Workers. Ainda precisamos comprovar no conjunto de versões de WebView alvo o isolamento de:
