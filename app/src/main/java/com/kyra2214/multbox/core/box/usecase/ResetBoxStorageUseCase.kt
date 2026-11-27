@@ -1,0 +1,42 @@
+package com.kyra2214.multbox.core.box.usecase
+
+import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
+import com.kyra2214.multbox.core.box.ProfileCleanupResult
+import com.kyra2214.multbox.core.box.model.BoxProfile
+import com.kyra2214.multbox.core.box.repository.BoxRepository
+
+sealed interface ResetBoxStorageResult {
+    data object Reset : ResetBoxStorageResult
+    data object Cancelled : ResetBoxStorageResult
+    data object NotFound : ResetBoxStorageResult
+    data class Failed(val reason: String) : ResetBoxStorageResult
+}
+
+class ResetBoxStorageUseCase(
+    private val repository: BoxRepository,
+    private val profileDataCleaner: BoxProfileDataCleaner
+) {
+    suspend operator fun invoke(
+        id: String,
+        confirmed: Boolean
+    ): ResetBoxStorageResult {
+        if (!confirmed) return ResetBoxStorageResult.Cancelled
+        val current = repository.findById(id) ?: return ResetBoxStorageResult.NotFound
+
+        when (val cleanup = profileDataCleaner.deleteProfile(id, current.profileGeneration)) {
+            ProfileCleanupResult.RemovedOrAbsent -> Unit
+            ProfileCleanupResult.Unsupported -> return ResetBoxStorageResult.Failed(
+                "O provedor WebView não oferece suporte à limpeza segura deste perfil."
+            )
+            is ProfileCleanupResult.Failed -> return ResetBoxStorageResult.Failed(cleanup.reason)
+        }
+
+        return try {
+            val reset = current.resetProfile()
+            repository.update(reset)
+            ResetBoxStorageResult.Reset
+        } catch (error: IllegalArgumentException) {
+            ResetBoxStorageResult.Failed(error.message ?: "Não foi possível redefinir o perfil.")
+        }
+    }
+}
