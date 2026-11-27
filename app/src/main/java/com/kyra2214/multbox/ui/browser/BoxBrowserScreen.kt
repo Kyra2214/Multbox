@@ -58,6 +58,8 @@ import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.context.ContextEngine
 import com.kyra2214.multbox.core.context.ContextMetadata
 import com.kyra2214.multbox.core.context.ContextVersionManager
+import com.kyra2214.multbox.core.context.ContextRepository
+import com.kyra2214.multbox.core.context.SavedContextDocument
 import com.kyra2214.multbox.core.context.RawPageCapture
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.provider.ProviderRegistry
@@ -98,6 +100,7 @@ fun BoxBrowserScreen(
     lifecycleManager: BoxLifecycleManager,
     providerRegistry: ProviderRegistry,
     contextVersionManager: ContextVersionManager,
+    contextRepository: ContextRepository,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -179,6 +182,7 @@ fun BoxBrowserScreen(
             sessionManager = sessionManager,
             providerRegistry = providerRegistry,
             contextVersionManager = contextVersionManager,
+            contextRepository = contextRepository,
             isForeground = isForeground,
             onError = onError,
             modifier = modifier
@@ -193,6 +197,7 @@ private fun BrowserWorkspace(
     sessionManager: SessionManager,
     providerRegistry: ProviderRegistry,
     contextVersionManager: ContextVersionManager,
+    contextRepository: ContextRepository,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
@@ -202,6 +207,7 @@ private fun BrowserWorkspace(
     val externalNavigationHandler = remember(context) { ExternalNavigationHandler(context) }
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
+    val contextHistory by contextRepository.observeForBox(profile.id).collectAsState(initial = emptyList())
 
     var address by remember(profile.id) {
         mutableStateOf(snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl.orEmpty())
@@ -218,6 +224,7 @@ private fun BrowserWorkspace(
     var pendingExportMarkdown by remember(profile.id) { mutableStateOf<String?>(null) }
     var isCapturingContext by remember(profile.id) { mutableStateOf(false) }
     var showMetadataDialog by remember(profile.id) { mutableStateOf(false) }
+    var showContextHistory by remember(profile.id) { mutableStateOf(false) }
     val contextEngine = remember { ContextEngine() }
 
     val domProbeScript = remember(profile.providerKey, providerRegistry) {
@@ -402,6 +409,9 @@ private fun BrowserWorkspace(
                     Text("Inspecionar DOM")
                 }
             }
+            TextButton(onClick = { showContextHistory = true }) {
+                Text("Histórico")
+            }
             TextButton(
                 enabled = !isCapturingContext,
                 onClick = { showMetadataDialog = true }
@@ -582,6 +592,20 @@ private fun BrowserWorkspace(
         )
     }
 
+    if (showContextHistory) {
+        ContextHistoryDialog(
+            documents = contextHistory,
+            onOpen = { document ->
+                pendingRawCapture = null
+                pendingContextMetadata = null
+                contextWarnings = emptyList()
+                contextPreview = document.markdown
+                showContextHistory = false
+            },
+            onDismiss = { showContextHistory = false }
+        )
+    }
+
     contextPreview?.let { markdown ->
         AlertDialog(
             onDismissRequest = { contextPreview = null },
@@ -618,10 +642,11 @@ private fun BrowserWorkspace(
                         val fileName = profile.displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "multbox-context" }
                         exportMarkdownLauncher.launch("$fileName.md")
                     }) { Text("Exportar .MD") }
-                    TextButton(onClick = {
-                        val capture = pendingRawCapture
-                        val metadata = pendingContextMetadata
-                        if (capture != null && metadata != null) {
+                    if (pendingRawCapture != null && pendingContextMetadata != null) {
+                        TextButton(onClick = {
+                            val capture = pendingRawCapture
+                            val metadata = pendingContextMetadata
+                            if (capture != null && metadata != null) {
                             scope.launch {
                                 runCatching {
                                     contextVersionManager.save(
@@ -635,8 +660,8 @@ private fun BrowserWorkspace(
                                     onError("Não foi possível salvar o contexto", error.message ?: "Erro desconhecido.")
                                 }
                             }
-                        }
-                    }) { Text("Salvar no Box") }
+                        }) { Text("Salvar no Box") }
+                    }
                     TextButton(onClick = { contextPreview = null }) { Text("Fechar") }
                 }
             }
