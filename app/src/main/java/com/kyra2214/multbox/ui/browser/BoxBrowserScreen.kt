@@ -30,6 +30,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
+import com.kyra2214.multbox.ui.components.MultboxErrorPanel
+import com.kyra2214.multbox.ui.components.MultboxUiError
 
 @Composable
 fun BoxBrowserScreen(
@@ -69,7 +71,6 @@ fun BoxBrowserScreen(
         }
         else -> BrowserWorkspace(
             profile = profile!!,
-            repository = repository,
             onError = onError,
             modifier = modifier
         )
@@ -79,7 +80,6 @@ fun BoxBrowserScreen(
 @Composable
 private fun BrowserWorkspace(
     profile: BoxProfile,
-    repository: BoxRepository,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -155,6 +155,13 @@ private fun BrowserWorkspace(
 
         if (browserState.isLoading) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+
+        browserState.lastError?.let { error ->
+            MultboxErrorPanel(
+                error = MultboxUiError(error.title, error.message),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         if (browserState.pageTitle.isNotBlank()) {
