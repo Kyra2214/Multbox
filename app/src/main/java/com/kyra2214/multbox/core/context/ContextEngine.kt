@@ -122,6 +122,7 @@ class ContextEngine {
         )
         val markdown = buildString {
             appendHeader(metadata, capture.providerKey, capture.pageTitle)
+            appendLine("- Box ID: ${capture.boxId}")
             appendSource(capture.pageUrl, capture.capturedAtEpochMillis)
             appendMetadata(metadata)
             appendLine("## Captura da página")
