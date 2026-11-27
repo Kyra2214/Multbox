@@ -219,3 +219,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - A ação Abrir fica desabilitada sem Multi-Profile, impedindo fallback silencioso ao perfil Default compartilhado.
 - Atualizada a documentação de isolamento. O fallback multi-processo continua pendente e não foi presumido necessário.
 - Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (proteção de entrada direta na Box)
+- Adicionada segunda barreira no próprio workspace: rotas restauradas ou entradas diretas também verificam MULTI_PROFILE antes de compor o navegador.
+- Sem suporte, a Box apresenta diagnóstico do provedor e não instancia WebView no perfil compartilhado.
+- Nenhum teste, build ou validação foi executado.
