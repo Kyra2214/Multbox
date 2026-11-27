@@ -150,3 +150,10 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Limpeza geral de dados marca associações como desconectadas; exclusão da Box remove as associações persistidas.
 - Criado aviso de compatibilidade Google e opção explícita de abertura externa; nenhuma tentativa de contornar bloqueios de WebView.
 - Testes reais de Google e isolamento entre contas permanecem na validação final.
+
+### 2026-11-27 (ProviderRegistry e Venice)
+- Criados ProviderDefinition, WebProviderAdapter, ProviderRegistry, VeniceAdapter e GenericWebAdapter.
+- Adicionada seleção do provedor inicial no diálogo de criação de Box; Venice é o padrão e o navegador genérico também está disponível.
+- Persistido providerKey em BoxProfile/BoxEntity com migração Room 4→5.
+- Clonagem preserva o provedor; associação de conta e desconexão usam o providerKey da Box.
+- Criada documentação docs/PROVIDER_VENICE.md. Extração de conversas permanece em fases futuras.
