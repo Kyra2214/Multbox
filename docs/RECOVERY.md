@@ -34,3 +34,7 @@ Cleanup is explicit and profile-generation scoped. After a delete request, the p
 - Mixed content, file URLs and universal file access from file URLs are blocked.
 - External navigation is restricted to an allowlist of schemes.
 - Unsupported Google embedded sign-in is explained; the app does not bypass provider restrictions.
+
+## Diagnostic export
+
+On the recovery-required screen, the user can explicitly export a ZIP containing the main SQLite file and any present WAL/SHM/journal sidecars. The Room database is closed before copying. The archive includes a metadata note and is a diagnostic copy, not a repaired database. The app does not replace or delete the original database after export.
