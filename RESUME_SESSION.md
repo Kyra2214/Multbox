@@ -14,9 +14,9 @@
 - Fase 1: concluída.
 - Fase 2: BoxProfile e estados implementados.
 - Fase 1: concluída (fundação Android, Gradle, Compose, navegação, tema e tratamento global de erros).
-- Fase 2: primeiro submódulo concluído (BoxProfile e estados).
-- Próximo submódulo: Fase 2, RoomDatabase e BoxRepository.
-- Percentual geral: 9% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 2: BoxProfile/estados e RoomDatabase/BoxRepository concluídos.
+- Próximo submódulo: Fase 2, BoxDashboard.
+- Percentual geral: 10% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
@@ -30,6 +30,8 @@
 - Criados tema, painel de erro e AppErrorController com Snackbar global.
 - Integrado WebViewProfileFactory ao módulo app.
 - Criados BoxProfile e BoxLifecycleState.
+- Criados Room Entity/DAO/Database/DatabaseProvider e RoomBoxRepository.
+- Configurados Room 2.8.5 e KSP 2.3.12.
 - Wrapper Gradle binário ainda não adicionado.
 - Definida arquitetura modular em `docs/ARCHITECTURE.md`.
 - Documentadas restrições WebView em `docs/WEBVIEW_LIMITATIONS.md`.
