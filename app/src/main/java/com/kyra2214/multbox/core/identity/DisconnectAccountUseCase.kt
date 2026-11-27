@@ -4,6 +4,7 @@ import com.kyra2214.multbox.core.box.BoxProfileDataCleaner
 import com.kyra2214.multbox.core.box.ProfileCleanupResult
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionRepository
+import kotlinx.coroutines.CancellationException
 
 sealed interface DisconnectAccountResult {
     data object Disconnected : DisconnectAccountResult
@@ -42,7 +43,9 @@ class DisconnectAccountUseCase(
             accountRepository.delete(boxId, providerKey)
             sessionRepository.deleteSnapshot(boxId)
             DisconnectAccountResult.Disconnected
-        } catch (error: IllegalArgumentException) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
             DisconnectAccountResult.Failed(
                 error.message ?: "Não foi possível desconectar a conta desta Box."
             )
