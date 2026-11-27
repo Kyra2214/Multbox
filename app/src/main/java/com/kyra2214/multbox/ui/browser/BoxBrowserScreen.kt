@@ -306,9 +306,6 @@ private fun BrowserWorkspace(
     }
     val projectReferences by projectMemoryManager.observeReferences(activeProjectName).collectAsState(initial = emptyList())
 
-    var address by remember(profile.id) {
-        mutableStateOf(snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl.orEmpty())
-    }
     var showBoxSwitcher by remember(profile.id) { mutableStateOf(false) }
     var mediaPrompt by remember(profile.id) { mutableStateOf<PendingMediaPrompt?>(null) }
     var locationPrompt by remember(profile.id) { mutableStateOf<PendingLocationPrompt?>(null) }
@@ -338,10 +335,6 @@ private fun BrowserWorkspace(
 
     val domProbeScript = remember(profile.providerKey, providerRegistry) {
         providerRegistry.adapter(profile.providerKey)?.domProbeScript()
-    }
-
-    LaunchedEffect(browserState.currentUrl) {
-        if (browserState.currentUrl.isNotBlank()) address = browserState.currentUrl
     }
 
     val appPreferences by preferencesStore.preferences.collectAsState()
@@ -478,12 +471,6 @@ private fun BrowserWorkspace(
         }
     }
 
-    fun navigate() {
-        if (!controller.navigate(address)) {
-            onError("Endereço inválido", "Informe um endereço HTTP ou HTTPS válido.")
-        }
-    }
-
     fun openExternal(url: String) {
         when (val result = externalNavigationHandler.open(url)) {
             ExternalNavigationResult.Opened -> Unit
@@ -587,105 +574,11 @@ private fun BrowserWorkspace(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = address,
-                onValueChange = { address = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                label = { Text("Endereço") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Go
-                ),
-                keyboardActions = KeyboardActions(onGo = { navigate() })
-            )
-            Button(onClick = { navigate() }) { Text("Ir") }
-            TextButton(onClick = { showBoxSwitcher = true }) { Text("Boxes") }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = controller::goBack, enabled = browserState.canGoBack) {
-                Text("Voltar")
-            }
-            TextButton(onClick = controller::goForward, enabled = browserState.canGoForward) {
-                Text("Avançar")
-            }
-            TextButton(onClick = controller::reload) { Text("Atualizar") }
-            TextButton(onClick = controller::stop, enabled = browserState.isLoading) {
-                Text("Parar")
-            }
-            if (domProbeScript != null) {
-                TextButton(onClick = {
-                    controller.evaluateJavascript(domProbeScript) { result ->
-                        if (result == null) {
-                            domProbeResult = "A WebView não está disponível para inspeção."
-                        } else {
-                            scope.launch {
-                                runCatching {
-                                    val snapshot = VeniceDomProbeParser.parse(result, profile.providerKey)
-                                    domFingerprintManager.compareAndStore(snapshot)
-                                }.onSuccess { comparison ->
-                                    val status = when {
-                                        comparison.firstObservation -> "Primeira estrutura registrada."
-                                        comparison.changed -> "A estrutura mudou desde a última inspeção. O extrator pode precisar de revisão."
-                                        else -> "Estrutura compatível com a última inspeção registrada."
-                                    }
-                                    domProbeResult = "$result\\n\\n$ status\\nTest IDs: ${comparison.testIdCount} · Nós candidatos: ${comparison.candidateCount}"
-                                }.onFailure { error ->
-                                    onError("Falha ao comparar estrutura do site", error.message ?: "Não foi possível registrar a inspeção.")
-                                    domProbeResult = result
-                                }
-                            }
-                        }
-                    }
-                }) {
-                    Text("Inspecionar DOM")
-                }
-            }
-            TextButton(onClick = { showContextHistory = true }) {
-                Text("Histórico")
-            }
-            TextButton(onClick = { showProjectReferences = true }) {
-                Text("Referências")
-            }
-            TextButton(onClick = {
-                importMarkdownLauncher.launch(arrayOf("text/markdown", "text/plain", "application/octet-stream"))
-            }) {
-                Text("Importar arquivo")
-            }
-            TextButton(onClick = { showImportTextDialog = true }) {
-                Text("Importar texto")
-            }
-            TextButton(
-                enabled = !isCapturingContext,
-                onClick = {
-                    scope.launch {
-                        val projectName = contextHistory.firstOrNull()?.projectName ?: profile.displayName
-                        initialContextMetadata = runCatching {
-                            projectMemoryManager.load(projectName)?.toContextMetadata()
-                        }.getOrNull()
-                        showMetadataDialog = true
-                    }
-                }
-            ) {
-                Text(if (isCapturingContext) "Capturando…" else "Gerar Contexto .MD")
-            }
-            TextButton(
-                onClick = { openExternal(browserState.currentUrl) },
-                enabled = browserState.currentUrl.startsWith("http://") ||
-                    browserState.currentUrl.startsWith("https://")
-            ) {
-                Text("Abrir externo")
+            TextButton(onClick = { showBoxSwitcher = true }) {
+                Text("Trocar Box")
             }
         }
 
