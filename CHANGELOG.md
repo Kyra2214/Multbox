@@ -239,3 +239,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Mantido somente o filtro de candidatos aninhados para evitar serializar o mesmo nó estrutural mais de uma vez.
 - Corrigido docs/PROVIDER_VENICE.md, que ainda descrevia a extração como não implementada.
 - A compatibilidade dos seletores com o DOM real continua pendente; nenhum teste ou build foi executado.
+
+### 2026-11-27 (consistência na exclusão de perfil)
+- Corrigido o cleaner para respeitar o booleano retornado por ProfileStore.deleteProfile().
+- Se o provedor não aceitar a exclusão, a operação retorna falha e os metadados da Box não são removidos como se a limpeza tivesse sido concluída.
+- Atualizada a documentação de isolamento. Nenhum teste, build ou validação foi executado.
