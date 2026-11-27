@@ -1,0 +1,128 @@
+package com.kyra2214.multbox.ui.browser
+
+import android.view.ViewGroup
+import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.net.http.SslError
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
+
+@Composable
+fun BoxWebViewHost(
+    boxId: String,
+    initialUrl: String?,
+    onError: (String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val latestOnError by rememberUpdatedState(onError)
+    var webView by remember(boxId) { mutableStateOf<WebView?>(null) }
+    var creationError by remember(boxId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(boxId) {
+        runCatching {
+            WebViewProfileFactory(context).createForBox(boxId).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                settings.safeBrowsingEnabled = true
+
+                webViewClient = object : WebViewClient() {
+                    override fun onReceivedSslError(
+                        view: WebView?,
+                        handler: SslErrorHandler?,
+                        error: SslError?
+                    ) {
+                        handler?.cancel()
+                        latestOnError(
+                            "Conexão segura bloqueada",
+                            "O certificado SSL do site não foi aceito. A navegação foi cancelada."
+                        )
+                    }
+
+                    override fun onReceivedError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        error: android.webkit.WebResourceError?
+                    ) {
+                        if (request?.isForMainFrame == true) {
+                            latestOnError(
+                                "Falha ao carregar a página",
+                                error?.description?.toString() ?: "Não foi possível carregar este endereço."
+                            )
+                        }
+                    }
+
+                    override fun onRenderProcessGone(
+                        view: WebView?,
+                        detail: android.webkit.RenderProcessGoneDetail?
+                    ): Boolean {
+                        latestOnError(
+                            "A página foi encerrada",
+                            "O processo de renderização do site foi encerrado. Reabra a Box para continuar."
+                        )
+                        return true
+                    }
+                }
+                webChromeClient = WebChromeClient()
+                loadUrl(initialUrl?.takeIf(String::isNotBlank) ?: "about:blank")
+            }
+        }.onSuccess { created ->
+            webView = created
+        }.onFailure { error ->
+            creationError = error.message ?: "Não foi possível iniciar o perfil de navegação."
+            latestOnError("Box indisponível", creationError.orEmpty())
+        }
+    }
+
+    val currentWebView = webView
+    if (currentWebView != null) {
+        AndroidView(
+            modifier = modifier.fillMaxSize(),
+            factory = { currentWebView }
+        )
+        DisposableEffect(currentWebView) {
+            onDispose {
+                currentWebView.stopLoading()
+                (currentWebView.parent as? ViewGroup)?.removeView(currentWebView)
+                currentWebView.destroy()
+                webView = null
+            }
+        }
+    } else {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            if (creationError == null) {
+                CircularProgressIndicator()
+            } else {
+                Text(
+                    text = creationError.orEmpty(),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
