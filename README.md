@@ -1,0 +1,347 @@
+# Multbox
+
+> Navegador Android com ambientes de navegação isolados, gerenciamento de sessões e transferência de contexto entre serviços web.
+
+## Visão do produto
+
+O Multbox será um aplicativo Android que gerencia múltiplos ambientes independentes de navegação. A inspiração funcional é o gerenciador de múltiplas instâncias do BlueStacks, mas o projeto não virtualizará Androids completos: cada Box será um perfil de navegador gerenciado pelo aplicativo.
+
+A primeira integração de referência será a interface web da Venice AI. O desenho permitirá adicionar outros sites no futuro, sem depender de APIs. O usuário utilizará os próprios sites e os mecanismos normais de autenticação oferecidos por eles.
+
+## Decisões já tomadas
+
+1. Uma Box equivale a uma sessão/perfil independente.
+2. Cada Box terá cookies, cache, Local Storage, IndexedDB, dados de sites e estado de navegação próprios, desde que a arquitetura Android escolhida comprove esse isolamento.
+3. O usuário poderá criar, abrir, suspender, restaurar, clonar configurações e excluir Boxes.
+4. Cada Box poderá manter um login diferente. Exemplo: Box A com uma conta Google e Box B com outra, quando o site permitir autenticação Google.
+5. O login ocorrerá diretamente no site. O Multbox não capturará senhas nem tokens.
+6. Venice será o primeiro site de referência. Outros provedores serão avaliados depois.
+7. Não haverá integração por API no escopo inicial. O usuário utilizará as interfaces web dos serviços.
+8. O histórico não será monitorado nem armazenado continuamente. A coleta ocorrerá somente quando o usuário tocar em Gerar Contexto.
+9. O Context Engine produzirá Markdown com objetivo, instruções, decisões, progresso, problemas, pendências e próxima tarefa.
+10. O usuário poderá copiar, exportar, compartilhar e importar o arquivo Markdown para continuar em outra IA.
+11. VPN, proxy, mascaramento de IP e roteamento por Box ficam fora do MVP. Poderão ser avaliados futuramente para privacidade e conectividade legítimas.
+12. Isolamento de perfil não garante novas cotas de serviços. O Multbox não automatizará rotação de contas, IPs ou identidades para contornar limites, CAPTCHA ou regras de plataformas.
+13. O produto será um navegador com perfis isolados, não uma VM Android nem um emulador de sistema operacional.
+
+## Arquitetura e módulos
+
+### 1. AppShell e interface
+- AppShell: navegação principal, tema, preferências e tratamento global de erros.
+- Dashboard: visão geral das Boxes e ações rápidas.
+- BoxWorkspace: área de navegação da Box selecionada.
+- ContextWorkspace: geração, pré-visualização, edição, cópia, exportação e importação de contexto.
+- Settings: preferências, privacidade, armazenamento e informações do aplicativo.
+
+### 2. BoxManager
+- BoxProfile: ID estável, nome, ícone, datas, preferências e site inicial.
+- BoxRepository: persistência dos metadados.
+- BoxLifecycle: estados ativa, suspensa, arquivada e erro.
+- BoxFactory: criação de novos perfis.
+- BoxCloner: clonagem de configurações sem copiar credenciais ou cookies por padrão.
+- BoxDeletion: exclusão com confirmação explícita.
+- BoxDashboard: listagem, seleção e organização das Boxes.
+
+### 3. BrowserEngine
+- WebViewHost: criação e ciclo de vida da WebView.
+- NavigationController: endereço, voltar, avançar, atualizar e parar.
+- LoadingState: progresso e falhas de carregamento.
+- DownloadManager: downloads iniciados pelo usuário.
+- ExternalNavigation: abertura externa quando um site não funcionar em WebView.
+- SiteCompatibility: JavaScript, cookies, armazenamento web e ajustes de compatibilidade.
+- WebPermissions: câmera, microfone, localização e arquivos com consentimento contextual.
+
+### 4. ProfileStorage e isolamento
+- CookieStore: cookies separados por perfil.
+- CacheStore: cache separado.
+- WebStorage: Local Storage e IndexedDB.
+- ServiceWorkerStorage: dados de Service Workers e Cache Storage.
+- PermissionStore: permissões por Box.
+- ProfilePersistence: persistência e restauração.
+- StorageIsolation: estratégia real de isolamento entre processos/perfis.
+- DataDeletion: limpeza seletiva de uma Box sem afetar as demais.
+
+**Risco técnico central:** Android WebView normalmente compartilha dados entre instâncias no mesmo processo. Precisaremos investigar e validar o uso de WebView.setDataDirectorySuffix() e processos separados, configurando o sufixo antes de inicializar qualquer WebView naquele processo. Não basta criar várias WebViews e chamá-las de Boxes isoladas. A estratégia final deverá ser comprovada em testes de cookies, Local Storage, IndexedDB e Service Workers.
+
+### 5. IdentityManager
+- AccountAssociation: apelido opcional, domínio/provedor e Box associada.
+- LoginFlow: autenticação manual diretamente no site.
+- GoogleSignInCompatibility: testar o fluxo “Entrar com Google” quando permitido pelo site e pelo ambiente.
+- ExternalAuth: alternativa de navegador externo quando exigida pelo provedor.
+- SessionStatus: conectado, expirado, desconectado ou desconhecido.
+- DisconnectAccount: desconectar e limpar os dados de autenticação daquela Box.
+- CredentialSafety: não armazenar senhas em texto puro nem interceptar tokens.
+
+O e-mail poderá ser identificado apenas quando o próprio serviço o expuser de forma acessível ou quando o usuário informar um apelido. Não presumir que o Multbox conseguirá ler automaticamente a conta autenticada.
+
+### 6. SessionManager e ResourceManager
+- NavigationSnapshot: URL e estado de navegação recuperável.
+- SessionRestore: restauração após fechar e reabrir o app.
+- SessionExpiry: indicação de sessão expirada quando detectável.
+- BoxSuspend: suspensão e liberação de recursos.
+- BoxResume: retomada sob demanda.
+- MemoryMonitor: acompanhamento aproximado de RAM.
+- CrashRecovery: recuperação após encerramento inesperado.
+- ActiveBoxLimit: limitar Boxes simultaneamente ativas conforme memória do aparelho.
+
+### 7. ProviderRegistry e adaptadores web
+- ProviderRegistry: nome, domínio, URL inicial, ícone e capacidades.
+- GenericWebAdapter: navegação genérica para sites comuns.
+- VeniceAdapter: primeira integração de referência.
+- ProviderCompatibility: particularidades de cada site.
+- FutureAdapters: estrutura para adicionar outros serviços após a primeira versão estável.
+
+### 8. ConversationExtractors
+- ExtractorContract: interface comum para extratores.
+- VeniceConversationExtractor: coleta sob demanda do conteúdo acessível na página Venice.
+- MessageNormalizer: normalização de autor, conteúdo e ordem.
+- ExtractionValidator: detectar mensagens ausentes ou extração incompleta.
+- ManualFallback: colar ou importar a conversa quando a página não permitir extração.
+- SiteChangeDetection: identificar quando mudanças no site quebram o extrator.
+
+A extração automática não será prometida para qualquer site. Cada plataforma poderá exigir um extrator próprio e algumas conversas poderão exigir captura manual.
+
+### 9. ContextEngine
+- ContextRequest: execução somente após ação explícita do usuário.
+- ConversationCollector: obter conteúdo disponível na página atual.
+- ContextAnalyzer: identificar objetivo, decisões e estado do trabalho.
+- InstructionPreserver: preservar regras, restrições e instruções importantes.
+- ProgressTracker: registrar concluído, em andamento e pendente.
+- IssueTracker: problemas, tentativas e resultados conhecidos.
+- NextStepGenerator: próxima tarefa recomendada.
+- UncertaintyMarker: destacar lacunas, ambiguidades e dados não verificados.
+- ContextComposer: montar o documento final.
+
+### 10. MarkdownManager
+- MarkdownPreview: pré-visualização.
+- MarkdownExporter: gerar arquivo .md.
+- ClipboardAction: copiar conteúdo.
+- ShareAction: compartilhar arquivo.
+- ContextImporter: importar arquivo ou texto.
+- ImportPreview: revisar antes de aceitar.
+- ContextVersioning: manter versões anteriores.
+- ProjectAssociation: associar contexto a um projeto/Box.
+
+### 11. ProjectMemory
+- ProjectProfile: nome e objetivo do projeto.
+- ProjectRules: instruções e restrições permanentes.
+- ProjectDecisions: decisões confirmadas.
+- ProjectStatus: progresso e pendências.
+- ProjectContextHistory: versões dos contextos gerados.
+- ProjectReferences: links e arquivos citados.
+- ProjectRestore: reconstrução do estado de trabalho a partir do contexto importado.
+
+### 12. DataLayer
+- RoomDatabase: banco local.
+- BoxDao: metadados das Boxes.
+- ProviderDao: provedores e configurações.
+- ProjectDao: projetos.
+- ContextDao: contextos e versões.
+- PreferencesStore: preferências.
+- DatabaseMigrations: migrações versionadas.
+- RetentionPolicy: não armazenar conversas continuamente; guardar somente o que o usuário solicitar salvar/importar.
+
+### 13. SecurityPrivacy
+- SecureStorage: proteção de configurações sensíveis.
+- PermissionReview: revisão de permissões.
+- TransportSecurity: HTTPS/TLS e validação de certificados.
+- CookieControls: controles de cookies compatíveis.
+- PrivacyDashboard: transparência sobre dados locais.
+- SecureLogging: logs sem senhas, tokens ou cookies.
+- ExplicitDeletion: nenhuma exclusão de dados persistentes sem ação clara do usuário.
+
+### 14. NetworkPrivacy (futuro, fora do MVP)
+- Estudo de VPN/Proxy para privacidade e conectividade legítimas.
+- Diagnóstico de IP e DNS, se aprovado em fase futura.
+- Avaliação técnica de roteamento por Box.
+- Nenhuma promessa de IP independente por Box sem suporte comprovado.
+- Nenhuma rotação destinada a contornar limites de plataformas.
+
+## Roadmap completo
+
+### Fase 0 — Especificação e prova técnica
+- [ ] Inspecionar o repositório e registrar a estrutura inicial.
+- [ ] Definir versão mínima do Android e dispositivos-alvo.
+- [ ] Definir arquitetura de módulos e convenções.
+- [ ] Documentar limitações do Android WebView.
+- [ ] Fazer prova técnica de isolamento por perfil/processo.
+- [ ] Definir ciclo de vida, persistência e política de dados.
+**Entrega:** especificação técnica e decisão fundamentada sobre isolamento.
+
+### Fase 1 — Fundação Android
+- [ ] Criar projeto Kotlin/Android.
+- [ ] Configurar Gradle e dependências essenciais.
+- [ ] Criar Activity principal e navegação Compose.
+- [ ] Criar tema, componentes e tratamento de erros.
+**Entrega:** aplicativo inicial compilável.
+
+### Fase 2 — BoxManager
+- [ ] Criar BoxProfile e estados.
+- [ ] Criar banco Room e BoxRepository.
+- [ ] Criar Dashboard de Boxes.
+- [ ] Criar, renomear, selecionar e excluir com confirmação.
+- [ ] Criar clonagem segura de configurações.
+**Entrega:** gerenciamento básico de Boxes.
+
+### Fase 3 — BrowserEngine
+- [ ] Integrar Android WebView.
+- [ ] Implementar barra de endereço e controles.
+- [ ] Implementar navegação e estados de carregamento.
+- [ ] Tratar erros HTTP e SSL sem ignorar certificados inválidos.
+- [ ] Implementar permissões web com consentimento.
+- [ ] Implementar abertura externa para sites incompatíveis.
+**Entrega:** navegador funcional dentro de uma Box.
+
+### Fase 4 — Isolamento real
+- [ ] Validar o comportamento padrão de armazenamento WebView.
+- [ ] Implementar diretórios/perfis isolados.
+- [ ] Implementar processos separados quando exigidos.
+- [ ] Configurar o sufixo de dados antes de criar WebViews.
+- [ ] Isolar cookies, cache, Local Storage, IndexedDB e Service Workers.
+- [ ] Comprovar que login em uma Box não aparece em outra.
+- [ ] Comprovar que limpar uma Box não afeta as demais.
+- [ ] Documentar limitações por versão Android/WebView.
+**Entrega:** isolamento demonstrado, não apenas presumido.
+
+### Fase 5 — Persistência e Multi-Box
+- [ ] Persistir metadados.
+- [ ] Restaurar Boxes após reiniciar o aplicativo.
+- [ ] Implementar suspensão e retomada.
+- [ ] Gerenciar memória e limite de Boxes ativas.
+- [ ] Alternar entre Boxes.
+- [ ] Recuperar estados após encerramento inesperado.
+**Entrega:** múltiplas sessões gerenciáveis.
+
+### Fase 6 — IdentityManager
+- [ ] Implementar associação de conta por Box.
+- [ ] Permitir login manual nos sites.
+- [ ] Testar “Entrar com Google” quando suportado.
+- [ ] Implementar autenticação externa quando exigida.
+- [ ] Exibir estado da sessão.
+- [ ] Permitir desconectar e limpar uma sessão.
+- [ ] Validar que contas e cookies não se misturam.
+**Entrega:** logins independentes por Box, conforme suporte dos sites.
+
+### Fase 7 — Venice
+- [ ] Cadastrar Venice no ProviderRegistry.
+- [ ] Abrir a interface web oficial.
+- [ ] Validar navegação, login e persistência.
+- [ ] Mapear a estrutura das mensagens.
+- [ ] Implementar extrator sob demanda.
+- [ ] Detectar extração incompleta.
+- [ ] Implementar fallback manual.
+**Entrega:** Venice utilizável como primeiro provedor web.
+
+### Fase 8 — ContextEngine
+- [ ] Definir modelo normalizado de mensagem.
+- [ ] Coletar conversa somente após toque em Gerar Contexto.
+- [ ] Validar e ordenar mensagens.
+- [ ] Preservar código, links, listas e tabelas quando acessíveis.
+- [ ] Compor objetivo, instruções, decisões, progresso e pendências.
+- [ ] Incluir problemas, tentativas e próxima tarefa.
+- [ ] Marcar lacunas e incertezas.
+- [ ] Criar pré-visualização.
+**Entrega:** contexto Markdown detalhado e confiável.
+
+### Fase 9 — Importação e exportação
+- [ ] Copiar Markdown.
+- [ ] Exportar e compartilhar arquivo .md.
+- [ ] Importar arquivo ou texto.
+- [ ] Pré-visualizar antes de confirmar.
+- [ ] Associar contexto a projeto e Box.
+- [ ] Manter versões anteriores.
+**Entrega:** transferência de contexto entre IAs.
+
+### Fase 10 — Segurança e robustez
+- [ ] Revisar armazenamento e permissões.
+- [ ] Revisar TLS, navegação e logs.
+- [ ] Implementar limpeza seletiva explícita.
+- [ ] Tratar falhas, corrupção e recuperação.
+- [ ] Documentar dados que permanecem no dispositivo.
+**Entrega:** versão candidata revisada.
+
+### Fase 11 — Validação integrada e release
+- [ ] Testar criação, clonagem e exclusão de Boxes.
+- [ ] Testar isolamento cruzado de cookies e armazenamento.
+- [ ] Testar múltiplas contas e persistência.
+- [ ] Testar suspensão/restauração e pressão de memória.
+- [ ] Testar Venice e extração de conversas.
+- [ ] Testar Markdown com conversas longas, código e tabelas.
+- [ ] Testar importação em outro serviço.
+- [ ] Corrigir defeitos.
+- [ ] Gerar APK e documentar instalação.
+**Entrega:** primeira versão estável do Multbox.
+
+### Fase 12 — Expansões futuras
+- [ ] Adicionar novos provedores web.
+- [ ] Criar novos extratores específicos.
+- [ ] Ampliar controles de privacidade.
+- [ ] Estudar VPN/Proxy para privacidade e conectividade.
+- [ ] Avaliar roteamento por Box somente se tecnicamente suportado.
+- [ ] Avaliar sincronização opcional em etapa própria.
+**Entrega:** expansão após estabilização do MVP.
+
+## Critérios de aceite do MVP
+
+- [ ] Criar pelo menos duas Boxes.
+- [ ] Abrir Venice em ambas.
+- [ ] Fazer logins diferentes quando permitido.
+- [ ] Comprovar isolamento de cookies e armazenamento.
+- [ ] Fechar e reabrir o app sem perder sessões válidas.
+- [ ] Suspender e restaurar sem misturar perfis.
+- [ ] Gerar contexto somente por ação do usuário.
+- [ ] Exportar e importar Markdown legível.
+- [ ] Informar quando a extração não for integral.
+- [ ] Não incluir VPN, rotação de IP ou automação de troca de contas no MVP.
+
+## Estrutura de diretórios sugerida
+
+```
+app/src/main/java/.../multbox/
+  app/
+  ui/dashboard/
+  ui/boxes/
+  ui/browser/
+  ui/context/
+  ui/settings/
+  core/box/
+  core/browser/
+  core/profile/
+  core/identity/
+  core/session/
+  core/context/
+  core/provider/
+  core/security/
+  data/database/
+  data/dao/
+  data/repository/
+  platform/webview/
+  platform/processes/
+  platform/permissions/
+  providers/venice/
+  providers/generic/
+docs/
+  ARCHITECTURE.md
+  ISOLATION_DESIGN.md
+  SECURITY_AND_PRIVACY.md
+  PROVIDER_VENICE.md
+  CONTEXT_FORMAT.md
+  TEST_PLAN.md
+```
+
+## Regras de execução
+
+- Implementar fases na ordem e respeitar dependências.
+- Não declarar isolamento concluído sem comprovação técnica.
+- Não antecipar VPN nem novos provedores.
+- Não armazenar conversas continuamente.
+- Não apagar Boxes, sessões ou contextos sem ação explícita do usuário.
+- Preservar o escopo: navegador e perfis, sem Android virtual completo.
+- Ao concluir cada fase, registrar arquivos alterados, decisões, limitações e próxima etapa.
+- Atualizar este roadmap conforme o desenvolvimento avançar.
+
+## Estado inicial
+
+**Status:** planejamento registrado; implementação ainda não iniciada.
+
+**Próximo passo:** confirmar a estrutura do projeto Android e executar a prova técnica de isolamento de perfis WebView antes de consolidar a estratégia de múltiplas instâncias.
