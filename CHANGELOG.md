@@ -255,5 +255,5 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Implementado listener de downloads no WebViewHost e confirmação explícita antes de iniciar a transferência.
 - O usuário escolhe o destino via Storage Access Framework; não há gravação silenciosa em pasta pública.
 - Cookies são consultados no Profile da Box para cada URL HTTPS, com redirecionamentos manuais limitados e sem encaminhar Cookie cegamente entre hosts.
-- URLs com credenciais embutidas e destinos HTTP são bloqueados; referer fica limitado à origem same-host.
+- URLs com credenciais embutidas e destinos HTTP são bloqueados; referer fica limitado à mesma origem HTTPS, incluindo porta, e não carrega credenciais da URL.
 - Documentado o fluxo e as limitações em docs/DOWNLOADS.md. Sem testes/builds nesta etapa.
