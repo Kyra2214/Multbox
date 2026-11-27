@@ -10,9 +10,9 @@
 - ZIP: não gerar; usuário determinou trabalho diretamente no GitHub.
 
 ## Progresso
-- Fase 0: 1º submódulo concluído (inspeção do repositório e inventário inicial).
-- Próximo submódulo: Fase 0, definir versão mínima do Android e dispositivos-alvo.
-- Percentual geral: 1% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 0: 2 submódulos concluídos (auditoria inicial; baseline Android/dispositivos-alvo).
+- Próximo submódulo: Fase 0, definir arquitetura de módulos e convenções.
+- Percentual geral: 2% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
@@ -20,9 +20,9 @@
 - Inventário da árvore remota: somente README.md antes dos registros desta execução.
 - Registro da auditoria inicial em `docs/REPOSITORY_AUDIT.md`.
 - Registro inicial em `CHANGELOG.md`.
+- Definido baseline Android em `docs/ANDROID_BASELINE.md`: minSdk 28, compileSdk 36, targetSdk 36.
 
 ## Pendências de implementação
-- Definir minSdk/targetSdk e dispositivos-alvo.
 - Definir arquitetura de módulos e convenções.
 - Documentar limitações reais do Android WebView e isolamento por processo/perfil.
 - Implementar fundação Android e módulos conforme ordem oficial.
