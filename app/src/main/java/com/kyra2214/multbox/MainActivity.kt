@@ -125,8 +125,6 @@ private fun MultboxNavigation() {
                     accountRepository = accountRepository,
                     identityManager = identityManager,
                     providerRegistry = providerRegistry,
-                    contextVersionManager = contextVersionManager,
-                    contextRepository = contextRepository,
                     onError = errorController::report,
                     onOpen = { boxId -> navController.navigate("box/$boxId") }
                 )
@@ -142,6 +140,8 @@ private fun MultboxNavigation() {
                     sessionManager = sessionManager,
                     lifecycleManager = lifecycleManager,
                     providerRegistry = providerRegistry,
+                    contextVersionManager = contextVersionManager,
+                    contextRepository = contextRepository,
                     onError = errorController::report
                 )
             }
