@@ -58,6 +58,10 @@ class SessionManager(
         repository.deleteSnapshot(boxId)
     }
 
+    fun clearLastSaveError() {
+        _lastSaveError.value = null
+    }
+
     fun cancelPendingSaves() {
         pendingSaves.values.forEach { it.cancel() }
         pendingSaves.clear()
