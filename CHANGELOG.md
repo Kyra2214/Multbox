@@ -106,3 +106,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Política de cookies aplicada pelo CookieManager do perfil AndroidX, sem usar o CookieManager global Default; cookies de terceiros bloqueados por padrão.
 - Atualizado o desenho de isolamento com a política de compatibilidade por perfil.
 - Fase 3 concluída; a Fase 4 começa com armazenamento e isolamento real.
+
+### 2026-11-27 (ProfileStorage e isolamento)
+- Implementado perfil AndroidX nomeado e estável por Box, com geração persistida para permitir redefinição sem reutilizar o perfil anterior.
+- Criada migração Room 1→2 não destrutiva para `profileGeneration`.
+- Criado `BoxProfileStorageAccess` para CookieManager, WebStorage e ServiceWorkerController específicos do perfil, além de limpeza de cookies/WebStorage/cache da WebView ativa.
+- Criado `WebViewProfileDataCleaner` para exclusão completa do perfil inativo por geração; falhas preservam os metadados.
+- Criado leitor de capacidade runtime do provedor WebView. Fallback por processos permanece pendente caso MULTI_PROFILE não esteja disponível.
+- Isolamento ainda não foi validado; testes ficam para a fase final.
