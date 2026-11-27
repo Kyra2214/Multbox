@@ -16,8 +16,9 @@
 - Fase 1: concluída (fundação Android, Gradle, Compose, navegação, tema e tratamento global de erros).
 - Fase 2: concluída.
 - Fase 3: concluída (WebView, navegação, erros, permissões, handoff externo e política de compatibilidade por perfil).
-- Próximo submódulo: Fase 4, persistência e isolamento de armazenamento.
-- Percentual geral: 19% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
+- Fase 4: perfil AndroidX Multi-Profile implementado; isolamento cruzado ainda não validado.
+- Próximo submódulo: fallback por processos para provedores sem MULTI_PROFILE (dependente de compatibilidade observada; se não aplicável, documentar e seguir para armazenamento por perfil).
+- Percentual geral: 20% (estimativa inicial de acompanhamento; atualizar conforme decomposição detalhada dos submódulos).
 
 ## Concluído
 - Leitura integral do README e roadmap.
