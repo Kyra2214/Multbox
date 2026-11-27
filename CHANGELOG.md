@@ -157,3 +157,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Persistido providerKey em BoxProfile/BoxEntity com migração Room 4→5.
 - Clonagem preserva o provedor; associação de conta e desconexão usam o providerKey da Box.
 - Criada documentação docs/PROVIDER_VENICE.md. Extração de conversas permanece em fases futuras.
+
+### 2026-11-27 (Venice DOM probe)
+- Criado VeniceDomProbe, com relatório apenas de metadados da estrutura da página, sem retornar texto das conversas, campos de formulário, cookies ou tokens.
+- Adicionada ação Inspecionar DOM no workspace Venice para exibir o resultado do probe.
+- Os seletores reais de mensagens e agrupamento de conversas não foram presumidos; inspeção em execução permanece pendente para a validação final.
