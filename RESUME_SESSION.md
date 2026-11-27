@@ -114,3 +114,9 @@
 - Isolamento de cookies, Local Storage, IndexedDB, Cache Storage, Service Workers e permissões ainda precisa de comprovação prática na validação final.
 - O extrator Venice ainda não foi comparado com o DOM real.
 - Isolamento de perfil não garante cotas adicionais em serviços externos.
+
+
+## Solicitações recentes implementadas em código (2026-11-27)
+- Corrigido o modo de entrada do teclado: `adjustResize` declarado na Activity principal e nas quatro Activities worker, para evitar deslocamento instável da janela ao digitar no WebView.
+- Navegador principal: botão `Boxes` abre seletor com as Boxes existentes e permite alternar diretamente para outra sem voltar ao dashboard. A Box atual fica identificada e desabilitada no seletor.
+- Não foram executados testes, builds ou validações. O ajuste visual do teclado e a troca entre perfis precisam ser confirmados no aparelho na validação final.
