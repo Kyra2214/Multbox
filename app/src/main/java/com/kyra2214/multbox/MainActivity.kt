@@ -2,6 +2,8 @@ package com.kyra2214.multbox
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -42,6 +46,7 @@ import com.kyra2214.multbox.core.provider.ProviderRegistry
 import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.data.database.DatabaseHealthMonitor
 import com.kyra2214.multbox.data.database.DatabaseHealthResult
+import com.kyra2214.multbox.data.database.DatabaseRecoveryArchive
 import com.kyra2214.multbox.data.database.DatabaseProvider
 import com.kyra2214.multbox.data.repository.RoomAccountAssociationRepository
 import com.kyra2214.multbox.data.repository.RoomBoxRepository
@@ -103,6 +108,25 @@ private fun MultboxNavigation() {
         SelectedBoxStore(repository, sessionRepository)
     }
     val databaseHealthMonitor = remember(database) { DatabaseHealthMonitor(database) }
+    val recoveryExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                database.close()
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    DatabaseRecoveryArchive.export(context, output)
+                } ?: error("Não foi possível abrir o destino do arquivo de recuperação.")
+            }.onSuccess {
+                Toast.makeText(context, "Arquivo de diagnóstico exportado.", Toast.LENGTH_LONG).show()
+            }.onFailure { error ->
+                errorController.report(
+                    "Falha ao exportar diagnóstico",
+                    error.message ?: "O arquivo do banco não pôde ser copiado."
+                )
+            }
+        }
+    }
     var databaseHealth by remember { mutableStateOf<DatabaseHealthResult?>(null) }
 
     LaunchedEffect(databaseHealthMonitor) {
@@ -201,6 +225,9 @@ private fun MultboxNavigation() {
                     "O Multbox detectou uma inconsistência no SQLite. Nenhum dado foi apagado. Preserve os dados do aplicativo e não limpe o armazenamento enquanto a recuperação não for definida."
                 )
                 Text(health.detail, color = MaterialTheme.colorScheme.error)
+                Button(onClick = { recoveryExportLauncher.launch("multbox-recovery.zip") }) {
+                    Text("Exportar diagnóstico do banco")
+                }
             }
 
             is DatabaseHealthResult.Unavailable -> Column(
@@ -211,6 +238,9 @@ private fun MultboxNavigation() {
                 Text("Banco de dados indisponível", style = MaterialTheme.typography.titleLarge)
                 Text("O Multbox não conseguiu abrir ou verificar o banco. Nenhum reset automático foi executado.")
                 Text(health.reason, color = MaterialTheme.colorScheme.error)
+                Button(onClick = { recoveryExportLauncher.launch("multbox-recovery.zip") }) {
+                    Text("Exportar diagnóstico do banco")
+                }
             }
         }
     }
