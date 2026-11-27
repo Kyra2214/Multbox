@@ -68,6 +68,7 @@ import com.kyra2214.multbox.core.context.SavedContextDocument
 import com.kyra2214.multbox.core.context.RawPageCapture
 import com.kyra2214.multbox.core.context.ProjectMemoryManager
 import com.kyra2214.multbox.core.context.toContextMetadata
+import com.kyra2214.multbox.core.provider.DomFingerprintManager
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.provider.ProviderRegistry
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
@@ -80,6 +81,7 @@ import com.kyra2214.multbox.platform.browser.RawPageCaptureScript
 import com.kyra2214.multbox.platform.files.ContextFileShareManager
 import com.kyra2214.multbox.providers.venice.VeniceConversationExtractor
 import com.kyra2214.multbox.providers.venice.VeniceConversationExtractionParser
+import com.kyra2214.multbox.providers.venice.VeniceDomProbeParser
 import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
@@ -115,6 +117,7 @@ fun BoxBrowserScreen(
     contextVersionManager: ContextVersionManager,
     contextRepository: ContextRepository,
     projectMemoryManager: ProjectMemoryManager,
+    domFingerprintManager: DomFingerprintManager,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -236,6 +239,7 @@ fun BoxBrowserScreen(
             contextVersionManager = contextVersionManager,
             contextRepository = contextRepository,
             projectMemoryManager = projectMemoryManager,
+            domFingerprintManager = domFingerprintManager,
             isForeground = isForeground,
             onError = onError,
             modifier = modifier
@@ -252,6 +256,7 @@ private fun BrowserWorkspace(
     contextVersionManager: ContextVersionManager,
     contextRepository: ContextRepository,
     projectMemoryManager: ProjectMemoryManager,
+    domFingerprintManager: DomFingerprintManager,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
@@ -554,7 +559,26 @@ private fun BrowserWorkspace(
             if (domProbeScript != null) {
                 TextButton(onClick = {
                     controller.evaluateJavascript(domProbeScript) { result ->
-                        domProbeResult = result
+                        if (result == null) {
+                            domProbeResult = "A WebView não está disponível para inspeção."
+                        } else {
+                            scope.launch {
+                                runCatching {
+                                    val snapshot = VeniceDomProbeParser.parse(result, profile.providerKey)
+                                    domFingerprintManager.compareAndStore(snapshot)
+                                }.onSuccess { comparison ->
+                                    val status = when {
+                                        comparison.firstObservation -> "Primeira estrutura registrada."
+                                        comparison.changed -> "A estrutura mudou desde a última inspeção. O extrator pode precisar de revisão."
+                                        else -> "Estrutura compatível com a última inspeção registrada."
+                                    }
+                                    domProbeResult = "$result\\n\\n$ status\\nTest IDs: ${comparison.testIdCount} · Nós candidatos: ${comparison.candidateCount}"
+                                }.onFailure { error ->
+                                    onError("Falha ao comparar estrutura do site", error.message ?: "Não foi possível registrar a inspeção.")
+                                    domProbeResult = result
+                                }
+                            }
+                        }
                     }
                 }) {
                     Text("Inspecionar DOM")
