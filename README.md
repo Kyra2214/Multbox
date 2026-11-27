@@ -29,7 +29,7 @@ A primeira integração de referência será a interface web da Venice AI. O des
 ### 1. AppShell e interface
 - AppShell: navegação principal, tema, preferências e tratamento global de erros.
 - Dashboard: visão geral das Boxes e ações rápidas.
-- BoxWorkspace: área de navegação da Box selecionada, com seletor rápido para alternar entre Boxes sem retornar ao dashboard.
+- BoxWorkspace: exibe diretamente a página selecionada; a única ação fixa no topo é “Trocar Box”, que alterna entre perfis sem retornar ao dashboard. Não há barra de endereço nem controles de navegação do navegador na tela da Box.
 - ContextWorkspace: geração, pré-visualização, edição, cópia, exportação e importação de contexto.
 - Settings: preferências, privacidade, armazenamento e informações do aplicativo.
 
@@ -187,7 +187,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 
 ### Fase 3 — BrowserEngine
 - [x] Integrar Android WebView.
-- [x] Implementar barra de endereço e controles.
+- [x] Implementar navegação interna por endereço e controles (a interface final da Box oculta esses controles e mantém apenas “Trocar Box” no topo).
 - [x] Implementar navegação e estados de carregamento.
 - [x] Implementar downloads HTTPS iniciados pelo usuário, com confirmação, destino escolhido e cookies do perfil da Box.
 - [x] Tratar erros HTTP e SSL sem ignorar certificados inválidos.
