@@ -134,6 +134,7 @@ fun BoxBrowserScreen(
     LaunchedEffect(sessionSaveError) {
         sessionSaveError?.let { message ->
             onError("Falha ao salvar a sessão", message)
+            sessionManager.clearLastSaveError()
         }
     }
 
