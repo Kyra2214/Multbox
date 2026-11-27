@@ -78,7 +78,7 @@ object DatabaseRestoreManager {
                     backup.absolutePath
                 )
                 is DatabaseHealthResult.Corrupted -> {
-                    rollback(appContext, databaseDirectory, backup)
+                    rollback(databaseDirectory, backup)
                     DatabaseRestoreResult.Failed(
                         "O backup também apresentou corrupção. O banco anterior foi preservado. Detalhe: ${health.detail}"
                     )
@@ -95,7 +95,6 @@ object DatabaseRestoreManager {
                 backupDirectory?.let { backup ->
                     runCatching {
                         rollback(
-                            appContext,
                             appContext.getDatabasePath(DATABASE_NAME).parentFile!!,
                             backup
                         )
@@ -176,7 +175,6 @@ object DatabaseRestoreManager {
         }
 
     private fun rollback(
-        context: Context,
         databaseDirectory: File,
         backupDirectory: File
     ) {
@@ -187,9 +185,6 @@ object DatabaseRestoreManager {
             destination.delete()
             val backup = File(backupDirectory, name)
             if (backup.isFile) backup.copyTo(destination, overwrite = true)
-        }
-        if (File(backupDirectory, DATABASE_NAME).isFile) {
-            DatabaseProvider.get(context)
         }
     }
 }
