@@ -255,7 +255,17 @@ fun BoxWebViewHost(
         )
         DisposableEffect(currentWebView) {
             onDispose {
-                saveSnapshot(currentWebView)
+                val state = controller.state.value
+                sessionManager.saveSnapshotImmediately(
+                    BoxSessionSnapshot(
+                        boxId = boxId,
+                        lastUrl = currentWebView.url ?: state.currentUrl,
+                        pageTitle = currentWebView.title ?: state.pageTitle,
+                        scrollX = currentWebView.scrollX,
+                        scrollY = currentWebView.scrollY,
+                        updatedAtEpochMillis = System.currentTimeMillis()
+                    )
+                )
                 currentWebView.stopLoading()
                 controller.detach(currentWebView)
                 (currentWebView.parent as? ViewGroup)?.removeView(currentWebView)
