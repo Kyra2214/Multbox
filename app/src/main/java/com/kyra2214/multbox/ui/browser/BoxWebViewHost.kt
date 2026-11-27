@@ -68,10 +68,19 @@ fun BoxWebViewHost(
                         view: WebView?,
                         request: WebResourceRequest?
                     ): Boolean {
-                        val uri = request?.url ?: return false
+                        val navigation = request ?: return false
+                        val uri = navigation.url
                         val scheme = uri.scheme?.lowercase()
                         if (scheme == "http" || scheme == "https") return false
-                        latestOnExternalNavigation(uri.toString())
+                        if (!navigation.isForMainFrame) return true
+                        if (navigation.hasGesture) {
+                            latestOnExternalNavigation(uri.toString())
+                        } else {
+                            latestOnError(
+                                "Navegação externa bloqueada",
+                                "O site tentou abrir um endereço externo sem ação direta do usuário."
+                            )
+                        }
                         return true
                     }
 
