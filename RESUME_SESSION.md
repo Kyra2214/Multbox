@@ -122,3 +122,8 @@
 - Não foram executados testes, builds ou validações. O ajuste visual do teclado e a troca entre perfis precisam ser confirmados no aparelho na validação final.
 
 - Integração concluída da alternância rápida no fallback multi-processo: botão "Trocar Box" nas Activities worker, listagem e resolução do destino via Binder autenticado por PID/slot/Box; a Activity em primeiro plano inicia o worker correspondente com URL/rolagem restauradas e só encerra a atual após o startActivity retornar sem erro.
+
+## Interface da Box (2026-11-27)
+- Interface simplificada nos dois modos: somente “Trocar Box” no topo; sem barra de endereço, botão Ir, voltar/avançar/atualizar/parar ou faixa de ferramentas do navegador. A página selecionada ocupa o restante da tela.
+- Barra de navegação do Android permanece visível. URL inicial e snapshots continuam sendo usados internamente para abrir/restaurar a página.
+- Alterações de interface ainda aguardam validação prática no aparelho; nenhum teste/build foi executado.
