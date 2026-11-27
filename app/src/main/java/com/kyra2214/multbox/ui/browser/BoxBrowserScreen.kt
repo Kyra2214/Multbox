@@ -30,33 +30,34 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
+import com.kyra2214.multbox.core.box.lifecycle.BoxResourcePolicy
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
-import com.kyra2214.multbox.core.session.SessionManager
-import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
 import com.kyra2214.multbox.core.provider.ProviderRegistry
-import com.kyra2214.multbox.core.box.lifecycle.BoxResourcePolicy
-import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
-import com.kyra2214.multbox.ui.components.MultboxErrorPanel
-import com.kyra2214.multbox.ui.components.MultboxUiError
+import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
 import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
+import com.kyra2214.multbox.platform.system.MemoryMonitor
+import com.kyra2214.multbox.ui.components.MultboxErrorPanel
+import com.kyra2214.multbox.ui.components.MultboxUiError
+import kotlinx.coroutines.launch
 
 private data class PendingMediaPrompt(
     val request: PermissionRequest,
@@ -87,6 +88,7 @@ fun BoxBrowserScreen(
     var profile by remember(boxId) { mutableStateOf<BoxProfile?>(null) }
     var snapshot by remember(boxId) { mutableStateOf<BoxSessionSnapshot?>(null) }
     var loading by remember(boxId) { mutableStateOf(true) }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -98,8 +100,9 @@ fun BoxBrowserScreen(
 
     LaunchedEffect(boxId) {
         loading = true
-        val recommendedLimit = resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
-        lifecycleManager.updateActiveLimit(recommendedLimit)
+        lifecycleManager.updateActiveLimit(
+            resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
+        )
         profile = repository.findById(boxId)
         snapshot = sessionManager.restoreSnapshot(boxId)
         loading = false
@@ -115,8 +118,9 @@ fun BoxBrowserScreen(
                 }
                 Lifecycle.Event.ON_START -> {
                     scope.launch {
-                        val recommendedLimit = resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
-                        lifecycleManager.updateActiveLimit(recommendedLimit)
+                        lifecycleManager.updateActiveLimit(
+                            resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
+                        )
                         sessionManager.awaitPendingSave(boxId)
                         snapshot = sessionManager.restoreSnapshot(boxId)
                         isForeground = true
@@ -157,6 +161,7 @@ fun BoxBrowserScreen(
             profile = profile!!,
             snapshot = snapshot,
             sessionManager = sessionManager,
+            providerRegistry = providerRegistry,
             isForeground = isForeground,
             onError = onError,
             modifier = modifier
@@ -169,7 +174,6 @@ private fun BrowserWorkspace(
     profile: BoxProfile,
     snapshot: BoxSessionSnapshot?,
     sessionManager: SessionManager,
-    lifecycleManager: BoxLifecycleManager,
     providerRegistry: ProviderRegistry,
     isForeground: Boolean,
     onError: (String, String) -> Unit,
@@ -179,6 +183,7 @@ private fun BrowserWorkspace(
     val externalNavigationHandler = remember(context) { ExternalNavigationHandler(context) }
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
+
     var address by remember(profile.id) {
         mutableStateOf(snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl.orEmpty())
     }
@@ -187,6 +192,7 @@ private fun BrowserWorkspace(
     var filePrompt by remember(profile.id) { mutableStateOf<PendingFileChooser?>(null) }
     var googleAuthUrl by remember(profile.id) { mutableStateOf<String?>(null) }
     var domProbeResult by remember(profile.id) { mutableStateOf<String?>(null) }
+
     val domProbeScript = remember(profile.providerKey, providerRegistry) {
         providerRegistry.adapter(profile.providerKey)?.domProbeScript()
     }
@@ -220,44 +226,7 @@ private fun BrowserWorkspace(
     val fileChooserLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        domProbeResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { domProbeResult = null },
-            title = { Text("Estrutura da página") },
-            text = {
-                Text(
-                    result,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { domProbeResult = null }) { Text("Fechar") }
-            }
-        )
-    }
-
-    googleAuthUrl?.let { authUrl ->
-        AlertDialog(
-            onDismissRequest = { googleAuthUrl = null },
-            title = { Text("Autenticação Google") },
-            text = { Text(GoogleSignInCompatibility.USER_GUIDANCE) },
-            confirmButton = {
-                TextButton(onClick = { googleAuthUrl = null }) {
-                    Text("Continuar na Box")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    openExternal(authUrl)
-                    googleAuthUrl = null
-                }) {
-                    Text("Abrir externamente")
-                }
-            }
-        )
-    }
-
-    filePrompt?.let { pending ->
+        filePrompt?.let { pending ->
             val selected = WebChromeClient.FileChooserParams.parseResult(
                 result.resultCode,
                 result.data
@@ -293,13 +262,18 @@ private fun BrowserWorkspace(
         when (val result = externalNavigationHandler.open(url)) {
             ExternalNavigationResult.Opened -> Unit
             is ExternalNavigationResult.Blocked -> onError("Navegação bloqueada", result.reason)
-            is ExternalNavigationResult.Failed -> onError("Não foi possível abrir externamente", result.reason)
+            is ExternalNavigationResult.Failed -> onError(
+                "Não foi possível abrir externamente",
+                result.reason
+            )
         }
     }
 
     if (!isForeground) {
         Column(
-            modifier = modifier.fillMaxSize().padding(24.dp),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -351,7 +325,9 @@ private fun BrowserWorkspace(
             }
             if (domProbeScript != null) {
                 TextButton(onClick = {
-                    controller.evaluateJavascript(domProbeScript) { result -> domProbeResult = result }
+                    controller.evaluateJavascript(domProbeScript) { result ->
+                        domProbeResult = result
+                    }
                 }) {
                     Text("Inspecionar DOM")
                 }
@@ -409,7 +385,10 @@ private fun BrowserWorkspace(
                     .onSuccess { intent -> filePrompt = PendingFileChooser(callback, intent) }
                     .onFailure { error ->
                         callback.onReceiveValue(null)
-                        onError("Seletor de arquivos indisponível", error.message ?: "Não foi possível abrir os arquivos.")
+                        onError(
+                            "Seletor de arquivos indisponível",
+                            error.message ?: "Não foi possível abrir os arquivos."
+                        )
                     }
                 true
             },
@@ -491,6 +470,40 @@ private fun BrowserWorkspace(
                     pending.callback.onReceiveValue(null)
                     filePrompt = null
                 }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    googleAuthUrl?.let { authUrl ->
+        AlertDialog(
+            onDismissRequest = { googleAuthUrl = null },
+            title = { Text("Autenticação Google") },
+            text = { Text(GoogleSignInCompatibility.USER_GUIDANCE) },
+            confirmButton = {
+                TextButton(onClick = { googleAuthUrl = null }) {
+                    Text("Continuar na Box")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    openExternal(authUrl)
+                    googleAuthUrl = null
+                }) {
+                    Text("Abrir externamente")
+                }
+            }
+        )
+    }
+
+    domProbeResult?.let { result ->
+        AlertDialog(
+            onDismissRequest = { domProbeResult = null },
+            title = { Text("Estrutura da página") },
+            text = {
+                Text(result, style = MaterialTheme.typography.bodySmall)
+            },
+            confirmButton = {
+                TextButton(onClick = { domProbeResult = null }) { Text("Fechar") }
             }
         )
     }
