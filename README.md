@@ -261,7 +261,8 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [x] Revisar TLS, navegação e logs.
 - [x] Implementar limpeza seletiva explícita.
 - [x] Implementar detecção não destrutiva de integridade e recuperação de estado de sessão.
-- [ ] Implementar fluxo de recuperação/restauração após corrupção do banco (pendência técnica; sem apagar dados automaticamente).
+- [x] Exportar cópia diagnóstica do banco e sidecars sob ação explícita, sem apagar o original.
+- [ ] Implementar restauração/reparo de banco corrompido (pendência técnica; sem apagar dados automaticamente).
 - [x] Documentar dados que permanecem no dispositivo.
 **Entrega:** versão candidata revisada.
 
@@ -351,7 +352,7 @@ docs/
 
 **Branch:** `main`  
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
-**Progresso estimado:** 30% (consultar `RESUME_SESSION.md`).
+**Progresso estimado:** 31% (consultar `RESUME_SESSION.md`).
 
 **Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md` e `docs/LIFECYCLE_AND_DATA_POLICY.md`.
 
