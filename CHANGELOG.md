@@ -373,3 +373,9 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - O worker consulta a lista pelo Binder; o serviço valida PID/processo/Box de origem antes de expor a lista ou aceitar a troca.
 - A troca resolve a Box de destino no banco, valida o endereço HTTPS, reserva/reutiliza seu slot e devolve URL/rolagem salvas pelo Binder. A própria Activity em primeiro plano inicia a Activity worker correspondente e só então encerra a sessão atual.
 - O fallback respeita o pool de quatro processos e mantém a política HTTPS existente.
+
+### 2026-11-27 (interface limpa da Box)
+- Removida a barra de endereço, o botão Ir e a faixa de controles de navegação/ações do navegador na tela principal da Box. O conteúdo do site ocupa a área disponível.
+- O único controle fixo no topo é “Trocar Box”, tanto no modo Multi-Profile quanto nas Activities worker isoladas; no worker ele foi movido para cima da WebView.
+- A navegação do sistema Android (Voltar, Início e Recentes) permanece disponível. A URL inicial/restaurada continua sendo carregada internamente, sem campo para edição.
+- Não foram executados testes, builds ou validações, conforme a regra do projeto.
