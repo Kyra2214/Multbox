@@ -36,6 +36,14 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                "ALTER TABLE boxes ADD COLUMN providerKey TEXT NOT NULL DEFAULT 'venice'"
+            )
+        }
+    }
+
     @Volatile
     private var instance: MultboxDatabase? = null
 
@@ -46,7 +54,7 @@ object DatabaseProvider {
                 MultboxDatabase::class.java,
                 "multbox.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
                 .also { database ->
                     instance = database
