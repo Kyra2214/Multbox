@@ -162,3 +162,11 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Criado VeniceDomProbe, com relatório apenas de metadados da estrutura da página, sem retornar texto das conversas, campos de formulário, cookies ou tokens.
 - Adicionada ação Inspecionar DOM no workspace Venice para exibir o resultado do probe.
 - Os seletores reais de mensagens e agrupamento de conversas não foram presumidos; inspeção em execução permanece pendente para a validação final.
+
+### 2026-11-27 (ContextEngine)
+- Criado ContextEngine com modelo NormalizedMessage/ConversationSnapshot, validação, ordenação e composição Markdown.
+- Criado RawPageCaptureScript, acionado somente pelo botão Gerar Contexto .MD; converte headings, parágrafos, links, código, listas, tabelas e citações quando acessíveis.
+- Captura exclui campos editáveis e controles de formulário; o texto da página não é coletado automaticamente.
+- Criado ContextMetadataDialog para objetivo, instruções, decisões, progresso, pendências, problemas, tentativas, próxima tarefa e incertezas.
+- Adicionada pré-visualização selecionável com avisos explícitos de captura bruta e papéis não identificados.
+- Extração estruturada por papel e seletores Venice permanece pendente até inspeção real do DOM.
