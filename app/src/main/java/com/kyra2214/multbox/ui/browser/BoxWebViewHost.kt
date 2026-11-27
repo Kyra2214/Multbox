@@ -362,11 +362,11 @@ fun BoxWebViewHost(
                         updatedAtEpochMillis = System.currentTimeMillis()
                     )
                 )
-                currentWebView.stopLoading()
+                runCatching { currentWebView.stopLoading() }
                 controller.detach(currentWebView)
-                (currentWebView.parent as? ViewGroup)?.removeView(currentWebView)
-                currentWebView.destroy()
-                webView = null
+                runCatching { (currentWebView.parent as? ViewGroup)?.removeView(currentWebView) }
+                runCatching { currentWebView.destroy() }
+                if (webView === currentWebView) webView = null
             }
         }
     } else {
