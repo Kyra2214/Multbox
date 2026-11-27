@@ -42,6 +42,7 @@ import com.kyra2214.multbox.core.identity.AccountAssociationRepository
 import com.kyra2214.multbox.core.identity.DisconnectAccountResult
 import com.kyra2214.multbox.core.identity.DisconnectAccountUseCase
 import com.kyra2214.multbox.core.provider.ProviderRegistry
+import com.kyra2214.multbox.platform.webview.WebViewProfileCapabilities
 import com.kyra2214.multbox.core.box.usecase.CreateBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.CloneBoxUseCase
 import com.kyra2214.multbox.core.box.usecase.DeleteBoxResult
@@ -62,6 +63,7 @@ fun BoxDashboardScreen(
     accountRepository: AccountAssociationRepository,
     identityManager: IdentityManager,
     providerRegistry: ProviderRegistry,
+    profileCapabilities: WebViewProfileCapabilities,
     onError: (String, String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -99,6 +101,20 @@ fun BoxDashboardScreen(
     var disconnectTarget by remember { mutableStateOf<BoxProfile?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+        if (!profileCapabilities.multiProfileSupported) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Isolamento de Boxes indisponível", style = MaterialTheme.typography.titleMedium)
+                    Text("O provedor Android System WebView instalado não oferece perfis múltiplos. O Multbox bloqueia a navegação em vez de compartilhar cookies entre Boxes.", style = MaterialTheme.typography.bodySmall)
+                    Text("Provedor: ${profileCapabilities.providerPackage ?: "desconhecido"} · versão: ${profileCapabilities.providerVersion ?: "desconhecida"}", style = MaterialTheme.typography.bodySmall)
+                    Text("Atualize o Android System WebView ou o navegador que fornece o WebView e abra o Multbox novamente.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
         if (profiles.isEmpty()) {
             Column(
                 modifier = Modifier
@@ -125,6 +141,7 @@ fun BoxDashboardScreen(
                         identityManager = identityManager,
                         providerRegistry = providerRegistry,
                         selected = profile.id == selectedBoxId,
+                        isolationAvailable = profileCapabilities.multiProfileSupported,
                         onSelect = {
                             scope.launch {
                                 if (!selectBox(profile.id)) {
@@ -160,6 +177,8 @@ fun BoxDashboardScreen(
                     )
                 }
             }
+        }
+
         }
 
         FloatingActionButton(
@@ -413,6 +432,7 @@ private fun BoxProfileCard(
     identityManager: IdentityManager,
     providerRegistry: ProviderRegistry,
     selected: Boolean,
+    isolationAvailable: Boolean,
     onSelect: () -> Unit,
     onOpen: () -> Unit,
     onRename: () -> Unit,
@@ -470,7 +490,7 @@ private fun BoxProfileCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onOpen) {
+                Button(onClick = onOpen, enabled = isolationAvailable) {
                     Text("Abrir")
                 }
                 OutlinedButton(onClick = onSelect, enabled = !selected) {
