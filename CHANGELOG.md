@@ -224,3 +224,8 @@ Todas as alterações relevantes do Multbox serão registradas aqui.
 - Adicionada segunda barreira no próprio workspace: rotas restauradas ou entradas diretas também verificam MULTI_PROFILE antes de compor o navegador.
 - Sem suporte, a Box apresenta diagnóstico do provedor e não instancia WebView no perfil compartilhado.
 - Nenhum teste, build ou validação foi executado.
+
+### 2026-11-27 (ciclo de vida do WebView)
+- BoxWebViewHost agora propaga CancellationException em vez de tratá-la como falha de criação.
+- Se a configuração da WebView falhar ou a composição for cancelada durante a inicialização, a instância parcialmente criada é parada e destruída para evitar vazamento de renderer/perfil.
+- Nenhum teste, build ou validação foi executado.
