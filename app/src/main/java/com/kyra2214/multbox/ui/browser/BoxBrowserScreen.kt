@@ -43,10 +43,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
-import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
-import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
+import com.kyra2214.multbox.core.session.SessionManager
+import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
+import com.kyra2214.multbox.platform.browser.ExternalNavigationHandler
+import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 
 private data class PendingMediaPrompt(
     val request: PermissionRequest,
@@ -68,15 +70,18 @@ private data class PendingFileChooser(
 fun BoxBrowserScreen(
     boxId: String,
     repository: BoxRepository,
+    sessionManager: SessionManager,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var profile by remember(boxId) { mutableStateOf<BoxProfile?>(null) }
+    var snapshot by remember(boxId) { mutableStateOf<BoxSessionSnapshot?>(null) }
     var loading by remember(boxId) { mutableStateOf(true) }
 
     LaunchedEffect(boxId) {
         loading = true
         profile = repository.findById(boxId)
+        snapshot = sessionManager.restoreSnapshot(boxId)
         loading = false
     }
 
@@ -102,6 +107,8 @@ fun BoxBrowserScreen(
         }
         else -> BrowserWorkspace(
             profile = profile!!,
+            snapshot = snapshot,
+            sessionManager = sessionManager,
             onError = onError,
             modifier = modifier
         )
@@ -111,6 +118,8 @@ fun BoxBrowserScreen(
 @Composable
 private fun BrowserWorkspace(
     profile: BoxProfile,
+    snapshot: BoxSessionSnapshot?,
+    sessionManager: SessionManager,
     onError: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -118,7 +127,9 @@ private fun BrowserWorkspace(
     val externalNavigationHandler = remember(context) { ExternalNavigationHandler(context) }
     val controller = remember(profile.id) { BrowserController() }
     val browserState by controller.state.collectAsState()
-    var address by remember(profile.id) { mutableStateOf(profile.startUrl.orEmpty()) }
+    var address by remember(profile.id) {
+        mutableStateOf(snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl.orEmpty())
+    }
     var mediaPrompt by remember(profile.id) { mutableStateOf<PendingMediaPrompt?>(null) }
     var locationPrompt by remember(profile.id) { mutableStateOf<PendingLocationPrompt?>(null) }
     var filePrompt by remember(profile.id) { mutableStateOf<PendingFileChooser?>(null) }
@@ -234,7 +245,8 @@ private fun BrowserWorkspace(
             }
             TextButton(
                 onClick = { openExternal(browserState.currentUrl) },
-                enabled = browserState.currentUrl.startsWith("http://") || browserState.currentUrl.startsWith("https://")
+                enabled = browserState.currentUrl.startsWith("http://") ||
+                    browserState.currentUrl.startsWith("https://")
             ) {
                 Text("Abrir externo")
             }
@@ -254,8 +266,11 @@ private fun BrowserWorkspace(
         BoxWebViewHost(
             boxId = profile.id,
             profileGeneration = profile.profileGeneration,
-            initialUrl = profile.startUrl,
+            initialUrl = snapshot?.lastUrl?.takeIf(String::isNotBlank) ?: profile.startUrl,
+            initialScrollX = snapshot?.scrollX ?: 0,
+            initialScrollY = snapshot?.scrollY ?: 0,
             controller = controller,
+            sessionManager = sessionManager,
             onMediaPermissionRequest = { request ->
                 val resources = request.resources.toSet()
                 val required = buildList {
@@ -276,7 +291,6 @@ private fun BrowserWorkspace(
             onGeolocationRequest = { origin, callback ->
                 locationPrompt = PendingLocationPrompt(origin, callback)
             },
-            onExternalNavigation = ::openExternal,
             onFileChooserRequest = { callback, params ->
                 runCatching { params.createIntent() }
                     .onSuccess { intent -> filePrompt = PendingFileChooser(callback, intent) }
@@ -286,6 +300,7 @@ private fun BrowserWorkspace(
                     }
                 true
             },
+            onExternalNavigation = ::openExternal,
             onError = onError,
             modifier = Modifier.weight(1f)
         )
