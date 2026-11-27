@@ -37,7 +37,7 @@ class SessionManager(
     }
 
     fun cancelPendingSaves() {
-        pendingSaves.values.forEach(Job::cancel)
+        pendingSaves.values.forEach { it.cancel() }
         pendingSaves.clear()
     }
 
