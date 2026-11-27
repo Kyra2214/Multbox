@@ -163,7 +163,7 @@ A extração automática não será prometida para qualquer site. Cada plataform
 - [x] Inspecionar o repositório e registrar a estrutura inicial.
 - [x] Definir versão mínima do Android e dispositivos-alvo.
 - [x] Definir arquitetura de módulos e convenções.
-- [ ] Documentar limitações do Android WebView.
+- [x] Documentar limitações do Android WebView.
 - [ ] Fazer prova técnica de isolamento por perfil/processo.
 - [ ] Definir ciclo de vida, persistência e política de dados.
 **Entrega:** especificação técnica e decisão fundamentada sobre isolamento.
@@ -348,9 +348,9 @@ docs/
 **Commit-base auditado:** `e383964684574315e24d1d5a6d9a9e5c21cf1463`  
 **Progresso inicial:** 1% (estimativa de acompanhamento; consultar `RESUME_SESSION.md`).
 
-**Concluído:** Fase 0, auditoria inicial, baseline Android e arquitetura modular em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md` e `docs/ARCHITECTURE.md`.
+**Concluído:** Fase 0, auditoria inicial, baseline Android, arquitetura modular e limitações do WebView em `docs/REPOSITORY_AUDIT.md`, `docs/ANDROID_BASELINE.md`, `docs/ARCHITECTURE.md` e `docs/WEBVIEW_LIMITATIONS.md`.
 
-**Próximo submódulo:** documentar limitações do Android WebView.
+**Próximo submódulo:** implementar prova técnica de isolamento por perfil/processo.
 
 **Restrições de execução:** não executar testes, builds ou validações até a conclusão integral do Roadmap. Não gerar ZIP; o trabalho é mantido diretamente no GitHub.
 
