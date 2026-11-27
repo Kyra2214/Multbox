@@ -48,6 +48,8 @@ import com.kyra2214.multbox.core.box.model.BoxProfile
 import com.kyra2214.multbox.core.box.repository.BoxRepository
 import com.kyra2214.multbox.core.session.SessionManager
 import com.kyra2214.multbox.core.box.lifecycle.BoxLifecycleManager
+import com.kyra2214.multbox.core.box.lifecycle.BoxResourcePolicy
+import com.kyra2214.multbox.platform.system.MemoryMonitor
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.ui.components.MultboxErrorPanel
 import com.kyra2214.multbox.ui.components.MultboxUiError
@@ -83,13 +85,18 @@ fun BoxBrowserScreen(
     var snapshot by remember(boxId) { mutableStateOf<BoxSessionSnapshot?>(null) }
     var loading by remember(boxId) { mutableStateOf(true) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val memoryMonitor = remember(context) { MemoryMonitor(context) }
+    val resourcePolicy = remember { BoxResourcePolicy() }
     var isForeground by remember(boxId) {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
     }
 
     LaunchedEffect(boxId) {
         loading = true
+        val recommendedLimit = resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
+        lifecycleManager.updateActiveLimit(recommendedLimit)
         profile = repository.findById(boxId)
         snapshot = sessionManager.restoreSnapshot(boxId)
         loading = false
@@ -105,6 +112,8 @@ fun BoxBrowserScreen(
                 }
                 Lifecycle.Event.ON_START -> {
                     scope.launch {
+                        val recommendedLimit = resourcePolicy.recommendedActiveBoxLimit(memoryMonitor.snapshot())
+                        lifecycleManager.updateActiveLimit(recommendedLimit)
                         sessionManager.awaitPendingSave(boxId)
                         snapshot = sessionManager.restoreSnapshot(boxId)
                         isForeground = true
