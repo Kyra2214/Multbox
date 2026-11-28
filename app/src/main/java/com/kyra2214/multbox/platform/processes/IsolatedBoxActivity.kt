@@ -33,6 +33,7 @@ import com.kyra2214.multbox.platform.webview.WebGpuCompatibility
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryResult
+import com.kyra2214.multbox.platform.system.BoxDiagnosticLogger
 
 /**
  * Hosts one Box inside an isolated worker process (fallback for WebView providers without
@@ -97,6 +98,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             WebGpuCompatibility.install(view)
             PagePulseProbe.install(view)
             boxId = boxId_
+            BoxDiagnosticLogger.record(this, boxId_, "isolated_box_opened", url)
             pendingScroll = Pair(
                 intent.getIntExtra(EXTRA_SCROLL_X, 0).coerceAtLeast(0),
                 intent.getIntExtra(EXTRA_SCROLL_Y, 0).coerceAtLeast(0)
@@ -126,6 +128,10 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             setContentView(buildLayout(view))
             view.loadUrl(url!!)
         } catch (error: RuntimeException) {
+            BoxDiagnosticLogger.record(
+                this, boxId_, "isolated_webview_create_failed", url,
+                error.message ?: "erro desconhecido", "ERROR"
+            )
             webView = null
             view.destroy()
             showMessage("Falha ao iniciar a Box isolada: ${error.message ?: "erro desconhecido"}")
@@ -326,6 +332,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         sessionClient = null
         super.onDestroy()
         if (finishing) {
+            boxId?.let { BoxDiagnosticLogger.record(this, it, "isolated_box_closed", webView?.url) }
             // Releases the process-wide data directory lock so the slot can be reused cleanly.
             if (hadWebView) CookieManager.getInstance().flush()
             Process.killProcess(Process.myPid())
@@ -349,9 +356,43 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         private val onExternal: (String) -> Unit,
         private val onFinished: (WebView) -> Unit
     ) : WebViewClient() {
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            BoxDiagnosticLogger.record(this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_page_started", url)
+            if (!isSafeHttpsUrl(url)) view.stopLoading()
+        }
+
         override fun onPageFinished(view: WebView, url: String?) {
+            BoxDiagnosticLogger.record(this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_page_finished", url)
             VeniceKeyboardPolicy.install(view, url)
             onFinished(view)
+        }
+
+        override fun onReceivedError(
+            view: WebView,
+            request: WebResourceRequest,
+            error: android.webkit.WebResourceError
+        ) {
+            BoxDiagnosticLogger.record(
+                this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_web_resource_error",
+                request.url.toString(),
+                "description=" + error.description + " mainFrame=" + request.isForMainFrame,
+                "WARN"
+            )
+        }
+
+        override fun onReceivedHttpError(
+            view: WebView,
+            request: WebResourceRequest,
+            errorResponse: android.webkit.WebResourceResponse
+        ) {
+            if (errorResponse.statusCode >= 400) {
+                BoxDiagnosticLogger.record(
+                    this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_http_error",
+                    request.url.toString(),
+                    "status=" + errorResponse.statusCode + " mainFrame=" + request.isForMainFrame,
+                    "WARN"
+                )
+            }
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -382,14 +423,33 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             android.util.Log.e("MultboxWorker", "Renderer gone (didCrash=${detail.didCrash()}) url=${view.url}")
+            BoxDiagnosticLogger.record(
+                this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_renderer_gone",
+                view.url,
+                "didCrash=" + detail.didCrash() + " scroll=" + view.scrollX + "," + view.scrollY,
+                "ERROR"
+            )
             if (rendererRecoveryCount < MAX_RENDERER_RECOVERIES) {
+                sendSnapshot()
                 rendererRecoveryCount += 1
                 intent.putExtra(EXTRA_RENDERER_RECOVERY_COUNT, rendererRecoveryCount)
                 view.url?.takeIf { isSafeHttpsUrl(it) }?.let { intent.putExtra(EXTRA_URL, it) }
                 intent.putExtra(EXTRA_SCROLL_X, view.scrollX.coerceAtLeast(0))
                 intent.putExtra(EXTRA_SCROLL_Y, view.scrollY.coerceAtLeast(0))
+                BoxDiagnosticLogger.record(
+                    this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_renderer_recovery_started",
+                    view.url,
+                    "attempt=" + rendererRecoveryCount + "; same worker slot/profile retained",
+                    "WARN"
+                )
                 runOnUiThread { if (!isFinishing && !isDestroyed) recreate() }
             } else {
+                BoxDiagnosticLogger.record(
+                    this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_renderer_recovery_exhausted",
+                    view.url,
+                    "attempts=" + rendererRecoveryCount,
+                    "ERROR"
+                )
                 onFatal("O renderizador da Box foi encerrado repetidamente. Feche e abra a Box novamente.")
             }
             return true
