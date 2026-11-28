@@ -29,6 +29,7 @@ import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.VeniceKeyboardPolicy
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
 import com.kyra2214.multbox.platform.webview.PagePulseProbe
+import com.kyra2214.multbox.platform.webview.PassivePageErrorProbe
 import com.kyra2214.multbox.platform.webview.WebGpuCompatibility
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryConfigurator
@@ -97,6 +98,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             )
             WebGpuCompatibility.install(view)
             PagePulseProbe.install(view)
+            PassivePageErrorProbe.install(view)
             boxId = boxId_
             BoxDiagnosticLogger.record(this, boxId_, "isolated_box_opened", url)
             pendingScroll = Pair(
@@ -104,7 +106,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                 intent.getIntExtra(EXTRA_SCROLL_Y, 0).coerceAtLeast(0)
             ).takeIf { it.first > 0 || it.second > 0 }
             sessionClient = IsolatedSessionClient(this).also { it.bind() }
-            features = IsolatedBoxWebFeatures(this) { webView }.also {
+            features = IsolatedBoxWebFeatures(this, boxId_!!) { webView }.also {
                 view.webChromeClient = it.chromeClient
                 view.setDownloadListener(it.downloadListener)
             }
