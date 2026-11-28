@@ -178,7 +178,11 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             // Keep Android system navigation/status bars available while respecting edge-to-edge insets.
             setOnApplyWindowInsetsListener { root, insets ->
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                    val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                    // adjustResize is ignored when edge-to-edge is enforced (targetSdk 35+), so the
+                    // keyboard height must be applied here or the chat input stays under the IME.
+                    val bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime()
+                    )
                     root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
                 } else {
                     @Suppress("DEPRECATION")
@@ -373,6 +377,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            android.util.Log.e("MultboxWorker", "Renderer gone (didCrash=${detail.didCrash()}) url=${view.url}")
             if (rendererRecoveryCount < MAX_RENDERER_RECOVERIES) {
                 rendererRecoveryCount += 1
                 intent.putExtra(EXTRA_RENDERER_RECOVERY_COUNT, rendererRecoveryCount)

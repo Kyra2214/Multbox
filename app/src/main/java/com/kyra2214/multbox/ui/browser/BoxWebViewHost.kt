@@ -1,6 +1,7 @@
 package com.kyra2214.multbox.ui.browser
 
 import android.net.http.SslError
+import android.util.Log
 import android.view.ViewGroup
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -72,6 +73,23 @@ fun BoxWebViewHost(
     var rendererRecoveryUrl by remember(boxId, profileGeneration) { mutableStateOf<String?>(null) }
     var rendererRecoveryScroll by remember(boxId, profileGeneration) { mutableStateOf(initialScrollX to initialScrollY) }
     var rendererRecoveryAttempt by remember(boxId, profileGeneration) { mutableStateOf(0) }
+
+    // Temporary on-screen diagnostics: shows the last page errors (JS console, blocked or failed
+    // sub-resources) so a blank page can be investigated without logcat. Set to false to disable.
+    val diagnosticLines = remember(boxId, profileGeneration) { ArrayDeque<String>() }
+    fun reportDiagnostic(view: WebView?, line: String) {
+        Log.w("MultboxWebView", line)
+        if (!PAGE_DIAGNOSTICS) return
+        if (diagnosticLines.contains(line)) return
+        diagnosticLines.addLast(line.take(220))
+        while (diagnosticLines.size > 6) diagnosticLines.removeFirst()
+        controller.onLoadFailed(
+            view,
+            "Diagnóstico da página",
+            diagnosticLines.joinToString("\n"),
+            view?.url
+        )
+    }
 
     fun saveSnapshot(view: WebView) {
         val state = controller.state.value
@@ -213,6 +231,9 @@ fun BoxWebViewHost(
                         errorResponse: WebResourceResponse?
                     ) {
                         val status = errorResponse?.statusCode ?: return
+                        if (request?.isForMainFrame == false && status >= 400) {
+                            reportDiagnostic(view, "HTTP $status ${request.url.host}${request.url.path}")
+                        }
                         if (request?.isForMainFrame == true && status >= 400) {
                             val description = "O servidor respondeu com HTTP $status."
                             view?.let(::saveSnapshot)
@@ -231,6 +252,12 @@ fun BoxWebViewHost(
                         request: WebResourceRequest?,
                         error: android.webkit.WebResourceError?
                     ) {
+                        if (request?.isForMainFrame == false) {
+                            reportDiagnostic(
+                                view,
+                                "Falha ${error?.description} em ${request.url.host}${request.url.path}"
+                            )
+                        }
                         if (request?.isForMainFrame == true) {
                             val description = error?.description?.toString() ?: "Não foi possível carregar este endereço."
                             view?.let(::saveSnapshot)
@@ -248,6 +275,8 @@ fun BoxWebViewHost(
                         view: WebView?,
                         detail: android.webkit.RenderProcessGoneDetail?
                     ): Boolean {
+                        val crashed = detail?.didCrash() == true
+                        Log.e("MultboxWebView", "Renderer gone (didCrash=$crashed) url=${view?.url}")
                         if (view != null) {
                             saveSnapshot(view)
                             rendererRecoveryUrl = view.url ?: targetUrl
@@ -260,7 +289,8 @@ fun BoxWebViewHost(
                                 rendererRecoveryAttempt += 1
                                 latestOnError(
                                     "Restaurando a página",
-                                    "O renderizador foi encerrado. O Multbox está recriando a Box e restaurando a conversa."
+                                    if (crashed) "O renderizador da página travou. O Multbox está recriando a Box e restaurando a conversa."
+                                    else "O Android encerrou o renderizador (provável falta de memória). O Multbox está recriando a Box e restaurando a conversa."
                                 )
                             } else {
                                 controller.onRendererGone(view)
@@ -309,6 +339,20 @@ fun BoxWebViewHost(
                         // The request was already cancelled by the page; a late deny() may throw.
                         runCatching { request?.deny() }
                     }
+                    override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
+                        if (message != null && message.messageLevel() != android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                            Log.i("MultboxWebView", "JS ${message.messageLevel()}: ${message.message()}")
+                        }
+                        if (message?.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                            Log.e("MultboxWebView", "JS: ${message.message()} @${message.sourceId()}:${message.lineNumber()}")
+                            reportDiagnostic(
+                                view = null,
+                                line = "JS: ${message.message()} (${message.sourceId().substringAfterLast('/')}:${message.lineNumber()})"
+                            )
+                        }
+                        return false
+                    }
+
                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
                         controller.onProgressChanged(newProgress)
                     }
@@ -385,3 +429,5 @@ fun BoxWebViewHost(
         }
     }
 }
+
+private const val PAGE_DIAGNOSTICS = false

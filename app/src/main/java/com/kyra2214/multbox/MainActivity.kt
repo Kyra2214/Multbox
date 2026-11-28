@@ -76,6 +76,7 @@ import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.platform.webview.WebViewProfileCapabilityReader
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
+import com.kyra2214.multbox.ui.logs.LogScreen
 import com.kyra2214.multbox.ui.settings.SettingsScreen
 import com.kyra2214.multbox.ui.theme.MultboxTheme
 import kotlinx.coroutines.CancellationException
@@ -251,6 +252,11 @@ private fun MultboxNavigation(preferencesStore: PreferencesStore) {
             TopAppBar(
                 title = { Text("Multbox") },
                 actions = {
+                    if (databaseHealth == DatabaseHealthResult.Healthy && currentRoute != "logs") {
+                        TextButton(onClick = { navController.navigate("logs") }) {
+                            Text("Logs")
+                        }
+                    }
                     if (databaseHealth == DatabaseHealthResult.Healthy && currentRoute != "settings") {
                         TextButton(onClick = { navController.navigate("settings") }) {
                             Text("Configurações")
@@ -320,6 +326,9 @@ private fun MultboxNavigation(preferencesStore: PreferencesStore) {
                             }
                         }
                     )
+                }
+                composable("logs") {
+                    LogScreen(onBack = { navController.popBackStack() })
                 }
                 composable("settings") {
                     SettingsScreen(
