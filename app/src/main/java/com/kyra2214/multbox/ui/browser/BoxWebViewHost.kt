@@ -33,6 +33,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
+import com.kyra2214.multbox.platform.webview.WebGpuCompatibility
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.VeniceKeyboardPolicy
@@ -120,6 +121,7 @@ fun BoxWebViewHost(
                     this,
                     SiteCompatibilityPolicy(thirdPartyCookiesEnabled = thirdPartyCookiesEnabled)
                 )
+                WebGpuCompatibility.install(this)
                 val profileCookieManager = WebViewCompat.getProfile(this).cookieManager
                 setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                     val downloadUri = Uri.parse(url)

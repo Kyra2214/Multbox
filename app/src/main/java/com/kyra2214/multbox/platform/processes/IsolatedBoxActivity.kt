@@ -28,6 +28,7 @@ import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.VeniceKeyboardPolicy
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
+import com.kyra2214.multbox.platform.webview.WebGpuCompatibility
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryResult
@@ -92,6 +93,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                     thirdPartyCookiesEnabled = this@IsolatedBoxActivity.thirdPartyCookiesEnabled
                 )
             )
+            WebGpuCompatibility.install(view)
             boxId = boxId_
             pendingScroll = Pair(
                 intent.getIntExtra(EXTRA_SCROLL_X, 0).coerceAtLeast(0),
