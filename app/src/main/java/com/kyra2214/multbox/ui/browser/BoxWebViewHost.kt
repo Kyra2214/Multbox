@@ -34,6 +34,7 @@ import androidx.webkit.WebViewCompat
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
 import com.kyra2214.multbox.platform.webview.PagePulseProbe
+import com.kyra2214.multbox.platform.webview.PassivePageErrorProbe
 import com.kyra2214.multbox.platform.webview.WebGpuCompatibility
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
@@ -43,6 +44,7 @@ import com.kyra2214.multbox.platform.system.BoxDiagnosticLogger
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.core.session.SessionManager
 import kotlinx.coroutines.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun BoxWebViewHost(
@@ -139,6 +141,7 @@ fun BoxWebViewHost(
                 )
                 WebGpuCompatibility.install(this)
                 PagePulseProbe.install(this)
+                PassivePageErrorProbe.install(this)
                 val profileCookieManager = WebViewCompat.getProfile(this).cookieManager
                 setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                     val downloadUri = Uri.parse(url)
@@ -225,6 +228,17 @@ fun BoxWebViewHost(
                             // Passive DOM health check. It does not patch fetch/XHR or page APIs.
                             // A suspicion is logged only; no automatic reload can discard a draft.
                             val finishedUrl = url.orEmpty()
+                            val responsivenessReply = AtomicBoolean(false)
+                            view.evaluateJavascript("1 + 1") { responsivenessReply.set(true) }
+                            view.postDelayed({
+                                if (!responsivenessReply.get() && view.url == finishedUrl) {
+                                    BoxDiagnosticLogger.record(
+                                        context, boxId, "renderer_unresponsive_suspected", finishedUrl,
+                                        "WebView não respondeu à avaliação JavaScript em 3s; sem reload automático.",
+                                        "ERROR"
+                                    )
+                                }
+                            }, 3_000L)
                             view.postDelayed({
                                 if (view.url == finishedUrl) {
                                     view.evaluateJavascript(
