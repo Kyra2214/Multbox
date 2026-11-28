@@ -54,7 +54,7 @@ object BoxDiagnosticLogger {
         directory.listFiles()
             .orEmpty()
             .filter { it.isFile && it.name.endsWith(".jsonl") }
-            .sortedByDescending { it.lastModified() }
+            .sortedBy { it.lastModified() }
             .flatMap { file ->
                 file.useLines { lines ->
                     lines.mapNotNull { raw ->
@@ -78,7 +78,7 @@ object BoxDiagnosticLogger {
                     }.toList()
                 }
             }
-            .take(maxLines)
+            .takeLast(maxLines)
     }.getOrDefault(emptyList())
 
     private fun stableId(value: String): String = MessageDigest.getInstance("SHA-256")
