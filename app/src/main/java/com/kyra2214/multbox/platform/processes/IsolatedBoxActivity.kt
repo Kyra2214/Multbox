@@ -101,7 +101,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             PagePulseProbe.install(view)
             PassivePageErrorProbe.install(view)
             boxId = boxId_
-            BoxDiagnosticLogger.record(this, boxId_, "isolated_box_opened", url.orEmpty())
+            BoxDiagnosticLogger.record(this, boxId_!!, "isolated_box_opened", url.orEmpty())
             pendingScroll = Pair(
                 intent.getIntExtra(EXTRA_SCROLL_X, 0).coerceAtLeast(0),
                 intent.getIntExtra(EXTRA_SCROLL_Y, 0).coerceAtLeast(0)
@@ -132,7 +132,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             view.loadUrl(url!!)
         } catch (error: RuntimeException) {
             BoxDiagnosticLogger.record(
-                this, boxId_, "isolated_webview_create_failed", url.orEmpty(),
+                this, boxId_!!, "isolated_webview_create_failed", url.orEmpty(),
                 error.message ?: "erro desconhecido", "ERROR"
             )
             webView = null
