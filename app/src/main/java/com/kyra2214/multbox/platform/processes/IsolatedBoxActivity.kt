@@ -318,7 +318,11 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
 
     override fun onDestroy() {
         val finishing = isFinishing
+        val finalUrl = webView?.url
         val hadWebView = webView != null
+        if (finishing) {
+            boxId?.let { BoxDiagnosticLogger.record(this, it, "isolated_box_closed", finalUrl) }
+        }
         webView?.let {
             runCatching { (it.parent as? ViewGroup)?.removeView(it) }
             runCatching { it.destroy() }
@@ -332,7 +336,6 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
         sessionClient = null
         super.onDestroy()
         if (finishing) {
-            boxId?.let { BoxDiagnosticLogger.record(this, it, "isolated_box_closed", webView?.url) }
             // Releases the process-wide data directory lock so the slot can be reused cleanly.
             if (hadWebView) CookieManager.getInstance().flush()
             Process.killProcess(Process.myPid())
@@ -411,10 +414,6 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                 onExternal(uri.toString())
             }
             return true
-        }
-
-        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-            if (!isSafeHttpsUrl(url)) view.stopLoading()
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
