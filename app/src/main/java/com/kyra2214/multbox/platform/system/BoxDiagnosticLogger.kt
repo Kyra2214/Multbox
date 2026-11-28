@@ -18,6 +18,7 @@ object BoxDiagnosticLogger {
     private const val DIRECTORY = "box-diagnostics"
     private const val MAX_DETAIL_LENGTH = 600
 
+    @Synchronized
     fun record(
         context: Context,
         boxId: String,
@@ -38,7 +39,7 @@ object BoxDiagnosticLogger {
                 .put("event", event.take(80))
                 .put("level", level.take(12))
                 .put("url", safeUrl)
-                .put("detail", detail.orEmpty().take(MAX_DETAIL_LENGTH))
+                .put("detail", sanitizeDetail(detail))
                 .toString() + "\n"
             FileOutputStream(file, true).use { stream ->
                 stream.channel.lock().use {
@@ -85,6 +86,14 @@ object BoxDiagnosticLogger {
         .digest(value.toByteArray(Charsets.UTF_8))
         .take(12)
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    private fun sanitizeDetail(value: String?): String {
+        if (value.isNullOrBlank()) return ""
+        val urls = Regex("""https?://[^\\s?#]+\\?[^\\s#]*""")
+        return urls.replace(value.take(MAX_DETAIL_LENGTH)) { match ->
+            match.value.substringBefore('?')
+        }
+    }
 
     private fun sanitizeUrl(value: String?): String {
         if (value.isNullOrBlank()) return ""
