@@ -34,14 +34,17 @@ import androidx.webkit.WebViewCompat
 import com.kyra2214.multbox.platform.webview.WebViewProfileFactory
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
 import com.kyra2214.multbox.platform.webview.PagePulseProbe
+import com.kyra2214.multbox.platform.webview.PassivePageErrorProbe
 import com.kyra2214.multbox.platform.webview.WebGpuCompatibility
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.VeniceKeyboardPolicy
 import com.kyra2214.multbox.platform.files.WebDownloadRequest
+import com.kyra2214.multbox.platform.system.BoxDiagnosticLogger
 import com.kyra2214.multbox.core.session.BoxSessionSnapshot
 import com.kyra2214.multbox.core.session.SessionManager
 import kotlinx.coroutines.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun BoxWebViewHost(
@@ -80,7 +83,15 @@ fun BoxWebViewHost(
     // sub-resources) so a blank page can be investigated without logcat. Set to false to disable.
     val diagnosticLines = remember(boxId, profileGeneration) { ArrayDeque<String>() }
     fun reportDiagnostic(view: WebView?, line: String) {
-        Log.w("MultboxWebView", line)
+        Log.w("MultboxWebView", "box=$boxId $line")
+        BoxDiagnosticLogger.record(
+            context = context,
+            boxId = boxId,
+            event = "page_diagnostic",
+            url = view?.url,
+            detail = line,
+            level = "WARN"
+        )
         if (!PAGE_DIAGNOSTICS) return
         if (diagnosticLines.contains(line)) return
         diagnosticLines.addLast(line.take(220))
@@ -113,6 +124,12 @@ fun BoxWebViewHost(
         val targetUrl = rendererRecoveryUrl?.takeIf(String::isNotBlank)
             ?: initialUrl?.takeIf(String::isNotBlank) ?: "about:blank"
         val targetScroll = if (rendererRecoveryAttempt > 0) rendererRecoveryScroll else (initialScrollX to initialScrollY)
+        BoxDiagnosticLogger.record(
+            context, boxId,
+            event = if (rendererRecoveryAttempt > 0) "renderer_recovery_create" else "webview_create",
+            url = targetUrl,
+            detail = "attempt=" + rendererRecoveryAttempt
+        )
         try {
             val created = WebViewProfileFactory(context).createForBox(boxId, profileGeneration)
             candidate = created
@@ -124,6 +141,7 @@ fun BoxWebViewHost(
                 )
                 WebGpuCompatibility.install(this)
                 PagePulseProbe.install(this)
+                PassivePageErrorProbe.install(this)
                 val profileCookieManager = WebViewCompat.getProfile(this).cookieManager
                 setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                     val downloadUri = Uri.parse(url)
@@ -195,11 +213,56 @@ fun BoxWebViewHost(
                     }
 
                     override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                        if (view != null) controller.onPageStarted(view, url)
+                        if (view != null) {
+                            BoxDiagnosticLogger.record(context, boxId, "page_started", url)
+                            controller.onPageStarted(view, url)
+                        }
                     }
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         if (view != null) {
+                            BoxDiagnosticLogger.record(
+                                context, boxId, "page_finished", url,
+                                "title=" + view.title.orEmpty().take(100)
+                            )
+                            // Passive DOM health check. It does not patch fetch/XHR or page APIs.
+                            // A suspicion is logged only; no automatic reload can discard a draft.
+                            val finishedUrl = url.orEmpty()
+                            val responsivenessReply = AtomicBoolean(false)
+                            runCatching {
+                                view.evaluateJavascript("1 + 1") { responsivenessReply.set(true) }
+                            }
+                            view.postDelayed({
+                                if (!responsivenessReply.get() && view.url == finishedUrl) {
+                                    BoxDiagnosticLogger.record(
+                                        context, boxId, "renderer_unresponsive_suspected", finishedUrl,
+                                        "WebView não respondeu à avaliação JavaScript em 3s; sem reload automático.",
+                                        "ERROR"
+                                    )
+                                }
+                            }, 3_000L)
+                            view.postDelayed({
+                                if (view.url == finishedUrl) {
+                                    runCatching {
+                                        view.evaluateJavascript(
+                                        """(function(){
+                                            var b=document.body;
+                                            if(!b) return true;
+                                            var meaningful=b.querySelector('canvas,video,svg,iframe,img,input,textarea,button,[role="button"],[data-testid]');
+                                            return !(b.innerText||'').trim() && !meaningful;
+                                        })()""".trimIndent()
+                                        ) { result ->
+                                        if (result == "true") {
+                                            BoxDiagnosticLogger.record(
+                                                context, boxId, "blank_dom_suspected", finishedUrl,
+                                                "DOM sem conteúdo após 8s; nenhuma recarga automática foi feita.",
+                                                "WARN"
+                                            )
+                                        }
+                                        }
+                                    }
+                                }
+                            }, 8_000L)
                             if (!restoredScroll) {
                                 view.scrollTo(targetScroll.first, targetScroll.second)
                                 restoredScroll = true
@@ -235,6 +298,13 @@ fun BoxWebViewHost(
                         errorResponse: WebResourceResponse?
                     ) {
                         val status = errorResponse?.statusCode ?: return
+                        if (status >= 400) {
+                            BoxDiagnosticLogger.record(
+                                context, boxId, "http_error", request?.url?.toString(),
+                                "status=" + status + " mainFrame=" + request?.isForMainFrame,
+                                "WARN"
+                            )
+                        }
                         if (request?.isForMainFrame == false && status >= 400) {
                             reportDiagnostic(view, "HTTP $status ${request.url.host}${request.url.path}")
                         }
@@ -256,6 +326,11 @@ fun BoxWebViewHost(
                         request: WebResourceRequest?,
                         error: android.webkit.WebResourceError?
                     ) {
+                        BoxDiagnosticLogger.record(
+                            context, boxId, "web_resource_error", request?.url?.toString(),
+                            "description=" + error?.description + " mainFrame=" + request?.isForMainFrame,
+                            "WARN"
+                        )
                         if (request?.isForMainFrame == false) {
                             reportDiagnostic(
                                 view,
@@ -280,7 +355,12 @@ fun BoxWebViewHost(
                         detail: android.webkit.RenderProcessGoneDetail?
                     ): Boolean {
                         val crashed = detail?.didCrash() == true
-                        Log.e("MultboxWebView", "Renderer gone (didCrash=$crashed) url=${view?.url}")
+                        Log.e("MultboxWebView", "box=$boxId Renderer gone (didCrash=$crashed) url=${view?.url}")
+                        BoxDiagnosticLogger.record(
+                            context, boxId, "renderer_gone", view?.url,
+                            "didCrash=" + crashed + " scroll=" + view?.scrollX + "," + view?.scrollY,
+                            "ERROR"
+                        )
                         if (view != null) {
                             saveSnapshot(view)
                             rendererRecoveryUrl = view.url ?: targetUrl
@@ -291,6 +371,11 @@ fun BoxWebViewHost(
                             webView = null
                             if (rendererRecoveryAttempt < 2) {
                                 rendererRecoveryAttempt += 1
+                                BoxDiagnosticLogger.record(
+                                    context, boxId, "renderer_recovery_started", rendererRecoveryUrl,
+                                    "attempt=" + rendererRecoveryAttempt + "; profile and cookies preserved",
+                                    "WARN"
+                                )
                                 latestOnError(
                                     "Restaurando a página",
                                     if (crashed) "O renderizador da página travou. O Multbox está recriando a Box e restaurando a conversa."
@@ -298,6 +383,11 @@ fun BoxWebViewHost(
                                 )
                             } else {
                                 controller.onRendererGone(view)
+                                BoxDiagnosticLogger.record(
+                                    context, boxId, "renderer_recovery_exhausted", view.url,
+                                    "attempts=" + rendererRecoveryAttempt,
+                                    "ERROR"
+                                )
                                 creationError = "A página encerrou o renderizador repetidamente. Feche e abra esta Box para continuar."
                                 latestOnError("Falha ao restaurar a página", creationError.orEmpty())
                             }
@@ -348,7 +438,12 @@ fun BoxWebViewHost(
                             Log.i("MultboxWebView", "JS ${message.messageLevel()}: ${message.message()}")
                         }
                         if (message?.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
-                            Log.e("MultboxWebView", "JS: ${message.message()} @${message.sourceId()}:${message.lineNumber()}")
+                            Log.e("MultboxWebView", "box=$boxId JS: " + message.message() + " @" + message.sourceId() + ":" + message.lineNumber())
+                            BoxDiagnosticLogger.record(
+                                context, boxId, "javascript_error", controller.state.value.currentUrl,
+                                message.message() + " @" + message.sourceId().substringAfterLast('/') + ":" + message.lineNumber(),
+                                "ERROR"
+                            )
                             reportDiagnostic(
                                 view = null,
                                 line = "JS: ${message.message()} (${message.sourceId().substringAfterLast('/')}:${message.lineNumber()})"
@@ -387,6 +482,10 @@ fun BoxWebViewHost(
                 runCatching { view.destroy() }
             }
             creationError = error.message ?: "Não foi possível iniciar o perfil de navegação."
+            BoxDiagnosticLogger.record(
+                context, boxId, "webview_create_failed", targetUrl,
+                creationError.orEmpty(), "ERROR"
+            )
             latestOnError("Box indisponível", creationError.orEmpty())
         }
     }

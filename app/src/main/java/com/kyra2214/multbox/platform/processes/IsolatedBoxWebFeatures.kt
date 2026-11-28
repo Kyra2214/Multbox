@@ -16,6 +16,7 @@ import android.webkit.WebView
 import android.widget.Toast
 import com.kyra2214.multbox.platform.files.WebDownloadClient
 import com.kyra2214.multbox.platform.files.WebDownloadRequest
+import com.kyra2214.multbox.platform.system.BoxDiagnosticLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
  */
 class IsolatedBoxWebFeatures(
     private val activity: Activity,
+    private val boxId: String,
     private val currentWebView: () -> WebView?
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -92,6 +94,17 @@ class IsolatedBoxWebFeatures(
     }
 
     val chromeClient = object : WebChromeClient() {
+        override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+            if (message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                BoxDiagnosticLogger.record(
+                    activity, boxId, "javascript_error", currentWebView()?.url,
+                    message.message() + " @" + message.sourceId().substringAfterLast('/') + ":" + message.lineNumber(),
+                    "ERROR"
+                )
+            }
+            return false
+        }
+
         override fun onPermissionRequest(request: PermissionRequest) {
             activity.runOnUiThread { handleMediaRequest(request) }
         }

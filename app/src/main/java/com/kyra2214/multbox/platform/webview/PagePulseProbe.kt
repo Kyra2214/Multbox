@@ -10,11 +10,12 @@ import androidx.webkit.WebViewFeature
  * reports to the console (visible in the Logs tab, search "[mb]"):
  * uncaught errors, rejected promises, failed/HTTP-error fetch calls, resource timings, and
  * periodic snapshots of the DOM (body size, videos, canvases and the element at screen center).
- * It never alters page behaviour except for a pass-through wrapper around fetch.
- * Set [ENABLED] to false to remove it.
+ * This probe is retained only for opt-in experiments. It is disabled in normal builds because
+ * wrapping fetch/XHR can interfere with modern SPA networking and chat submission.
+ * Normal diagnostics use native WebView callbacks and do not patch page APIs.
  */
 object PagePulseProbe {
-    const val ENABLED = true
+    const val ENABLED = false
     private const val TAG = "MultboxWebView"
     private val origins = setOf("https://venice.ai", "https://*.venice.ai")
 
