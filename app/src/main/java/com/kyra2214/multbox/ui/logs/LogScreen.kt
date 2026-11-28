@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyra2214.multbox.platform.system.LogcatReader
+import com.kyra2214.multbox.platform.system.BoxDiagnosticLogger
 import kotlinx.coroutines.launch
 
 private enum class LogLevel(val label: String, val tag: Char) {
@@ -61,14 +62,19 @@ fun LogScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     fun refresh() {
         scope.launch {
             loading = true
+            val boxEvents = BoxDiagnosticLogger.readAll(context)
             LogcatReader.read(level.tag)
                 .onSuccess { result ->
+                    val combined = result + boxEvents
                     val marker = clearMarker
-                    val cut = if (marker == null) -1 else result.lastIndexOf(marker)
-                    lines = if (cut >= 0) result.drop(cut + 1) else result
+                    val cut = if (marker == null) -1 else combined.lastIndexOf(marker)
+                    lines = if (cut >= 0) combined.drop(cut + 1) else combined
                     error = null
                 }
-                .onFailure { error = it.message ?: "Não foi possível ler o logcat." }
+                .onFailure {
+                    lines = boxEvents
+                    error = it.message ?: "Não foi possível ler o logcat; exibindo os eventos persistentes das Boxes."
+                }
             loading = false
         }
     }
@@ -78,7 +84,7 @@ fun LogScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val visible = remember(lines, onlyMultbox, query) {
         lines.filter { line ->
             (!onlyMultbox || line.contains("Multbox") || line.contains("chromium") ||
-                line.contains("cr_") || line.contains("WebView")) &&
+                line.contains("cr_") || line.contains("WebView") || line.contains("BOX/")) &&
                 (query.isBlank() || line.contains(query, ignoreCase = true))
         }
     }
