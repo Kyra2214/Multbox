@@ -89,7 +89,7 @@ object BoxDiagnosticLogger {
 
     private fun sanitizeDetail(value: String?): String {
         if (value.isNullOrBlank()) return ""
-        val urls = Regex("""https?://[^\\s?#]+\\?[^\\s#]*""")
+        val urls = Regex("""https?://[^\s?#]+\?[^\s#]*""")
         return urls.replace(value.take(MAX_DETAIL_LENGTH)) { match ->
             match.value.substringBefore('?')
         }
