@@ -424,7 +424,7 @@ fun BoxWebViewHost(
                         if (message?.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
                             Log.e("MultboxWebView", "box=$boxId JS: " + message.message() + " @" + message.sourceId() + ":" + message.lineNumber())
                             BoxDiagnosticLogger.record(
-                                context, boxId, "javascript_error", view?.url,
+                                context, boxId, "javascript_error", controller.state.value.currentUrl,
                                 message.message() + " @" + message.sourceId().substringAfterLast('/') + ":" + message.lineNumber(),
                                 "ERROR"
                             )
