@@ -229,7 +229,9 @@ fun BoxWebViewHost(
                             // A suspicion is logged only; no automatic reload can discard a draft.
                             val finishedUrl = url.orEmpty()
                             val responsivenessReply = AtomicBoolean(false)
-                            view.evaluateJavascript("1 + 1") { responsivenessReply.set(true) }
+                            runCatching {
+                                view.evaluateJavascript("1 + 1") { responsivenessReply.set(true) }
+                            }
                             view.postDelayed({
                                 if (!responsivenessReply.get() && view.url == finishedUrl) {
                                     BoxDiagnosticLogger.record(
@@ -241,7 +243,8 @@ fun BoxWebViewHost(
                             }, 3_000L)
                             view.postDelayed({
                                 if (view.url == finishedUrl) {
-                                    view.evaluateJavascript(
+                                    runCatching {
+                                        view.evaluateJavascript(
                                         """(function(){
                                             var b=document.body;
                                             if(!b) return true;
@@ -250,13 +253,14 @@ fun BoxWebViewHost(
                                                 !(b.innerText||'').trim() &&
                                                 !meaningful;
                                         })()""".trimIndent()
-                                    ) { result ->
+                                        ) { result ->
                                         if (result == "true") {
                                             BoxDiagnosticLogger.record(
                                                 context, boxId, "blank_dom_suspected", finishedUrl,
                                                 "DOM sem conteúdo após 8s; nenhuma recarga automática foi feita.",
                                                 "WARN"
                                             )
+                                        }
                                         }
                                     }
                                 }
