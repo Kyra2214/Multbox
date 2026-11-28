@@ -371,7 +371,9 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             BoxDiagnosticLogger.record(this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_page_finished", url)
             val finishedUrl = url.orEmpty()
             val responsivenessReply = AtomicBoolean(false)
-            view.evaluateJavascript("1 + 1") { responsivenessReply.set(true) }
+            runCatching {
+                view.evaluateJavascript("1 + 1") { responsivenessReply.set(true) }
+            }
             view.postDelayed({
                 if (!responsivenessReply.get() && view.url == finishedUrl) {
                     BoxDiagnosticLogger.record(
@@ -384,14 +386,15 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
             }, 3_000L)
             view.postDelayed({
                 if (view.url == finishedUrl) {
-                    view.evaluateJavascript(
+                    runCatching {
+                        view.evaluateJavascript(
                         """(function(){
                             var b=document.body;
                             if(!b) return true;
                             var meaningful=b.querySelector('canvas,video,svg,iframe,img,input,button,[role="button"]');
                             return b.children.length===0 && !(b.innerText||'').trim() && !meaningful;
                         })()""".trimIndent()
-                    ) { result ->
+                        ) { result ->
                         if (result == "true") {
                             BoxDiagnosticLogger.record(
                                 this@IsolatedBoxActivity, boxId.orEmpty(),
@@ -399,6 +402,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                                 "DOM sem conteúdo após 8s; nenhuma recarga automática foi feita.",
                                 "WARN"
                             )
+                        }
                         }
                     }
                 }
