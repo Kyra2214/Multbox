@@ -391,8 +391,8 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                         """(function(){
                             var b=document.body;
                             if(!b) return true;
-                            var meaningful=b.querySelector('canvas,video,svg,iframe,img,input,button,[role="button"]');
-                            return b.children.length===0 && !(b.innerText||'').trim() && !meaningful;
+                            var meaningful=b.querySelector('canvas,video,svg,iframe,img,input,textarea,button,[role="button"],[data-testid]');
+                            return !(b.innerText||'').trim() && !meaningful;
                         })()""".trimIndent()
                         ) { result ->
                         if (result == "true") {
