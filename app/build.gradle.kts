@@ -32,7 +32,15 @@ kotlin {
     }
 }
 
+// Optional engine experiment (docs/ENGINE_TEST.md): -Pmultbox.geckoview=true adds GeckoView.
+val geckoViewEnabled = providers.gradleProperty("multbox.geckoview").orNull == "true"
+val geckoViewArtifact = providers.gradleProperty("multbox.geckoview.artifact").orElse("geckoview-arm64-v8a").get()
+val geckoViewVersion = providers.gradleProperty("multbox.geckoview.version").orElse("152.+").get()
+
 dependencies {
+    if (geckoViewEnabled) {
+        implementation("org.mozilla.geckoview:$geckoViewArtifact:$geckoViewVersion")
+    }
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)

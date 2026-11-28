@@ -76,6 +76,7 @@ import com.kyra2214.multbox.platform.webview.WebViewProfileDataCleaner
 import com.kyra2214.multbox.platform.webview.WebViewProfileCapabilityReader
 import com.kyra2214.multbox.ui.browser.BoxBrowserScreen
 import com.kyra2214.multbox.ui.dashboard.BoxDashboardScreen
+import com.kyra2214.multbox.ui.gecko.GeckoTestScreen
 import com.kyra2214.multbox.ui.logs.LogScreen
 import com.kyra2214.multbox.ui.settings.SettingsScreen
 import com.kyra2214.multbox.ui.theme.MultboxTheme
@@ -327,6 +328,9 @@ private fun MultboxNavigation(preferencesStore: PreferencesStore) {
                         }
                     )
                 }
+                composable("gecko") {
+                    GeckoTestScreen(onBack = { navController.popBackStack() })
+                }
                 composable("logs") {
                     LogScreen(onBack = { navController.popBackStack() })
                 }
@@ -336,7 +340,8 @@ private fun MultboxNavigation(preferencesStore: PreferencesStore) {
                         summaryReader = remember(database) { RoomLocalDataSummaryReader(database) },
                         profileCapabilities = profileCapabilities,
                         onBack = { navController.popBackStack() },
-                        onError = errorController::report
+                        onError = errorController::report,
+                        onOpenEngineTest = { navController.navigate("gecko") }
                     )
                 }
                 composable(

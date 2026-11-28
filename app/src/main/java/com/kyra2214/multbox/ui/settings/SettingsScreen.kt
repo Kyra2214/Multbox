@@ -47,6 +47,7 @@ fun SettingsScreen(
     profileCapabilities: WebViewProfileCapabilities,
     onBack: () -> Unit,
     onError: (String, String) -> Unit,
+    onOpenEngineTest: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -91,6 +92,13 @@ fun SettingsScreen(
                     )
                     Text(themeLabel(mode))
                 }
+            }
+        }
+
+        if (onOpenEngineTest != null) {
+            SettingsSection("Experimental") {
+                Text("Abre a Venice no GeckoView (motor do Firefox) para comparar com o WebView do sistema. Só funciona se o app foi compilado com -Pmultbox.geckoview=true.")
+                TextButton(onClick = onOpenEngineTest) { Text("Testar no GeckoView") }
             }
         }
 

@@ -12,7 +12,7 @@ import androidx.webkit.WebViewFeature
  * Set [ENABLED] to false to restore the WebView's normal WebGPU exposure.
  */
 object WebGpuCompatibility {
-    const val ENABLED = true
+    const val ENABLED = false
     private const val TAG = "MultboxWebView"
 
     private val origins = setOf("https://venice.ai", "https://*.venice.ai")

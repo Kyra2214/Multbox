@@ -28,6 +28,7 @@ import com.kyra2214.multbox.platform.browser.ExternalNavigationResult
 import com.kyra2214.multbox.platform.browser.GoogleSignInCompatibility
 import com.kyra2214.multbox.platform.browser.VeniceKeyboardPolicy
 import com.kyra2214.multbox.platform.webview.SiteCompatibilityPolicy
+import com.kyra2214.multbox.platform.webview.PagePulseProbe
 import com.kyra2214.multbox.platform.webview.WebGpuCompatibility
 import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryConfigurator
@@ -94,6 +95,7 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
                 )
             )
             WebGpuCompatibility.install(view)
+            PagePulseProbe.install(view)
             boxId = boxId_
             pendingScroll = Pair(
                 intent.getIntExtra(EXTRA_SCROLL_X, 0).coerceAtLeast(0),
