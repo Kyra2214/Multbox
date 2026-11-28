@@ -35,6 +35,7 @@ import com.kyra2214.multbox.platform.webview.WebViewCompatibilityConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryConfigurator
 import com.kyra2214.multbox.platform.webview.WebViewDataDirectoryResult
 import com.kyra2214.multbox.platform.system.BoxDiagnosticLogger
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Hosts one Box inside an isolated worker process (fallback for WebView providers without
@@ -368,6 +369,40 @@ abstract class IsolatedBoxActivity(private val expectedSlotIndex: Int) : Compone
 
         override fun onPageFinished(view: WebView, url: String?) {
             BoxDiagnosticLogger.record(this@IsolatedBoxActivity, boxId.orEmpty(), "isolated_page_finished", url)
+            val finishedUrl = url.orEmpty()
+            val responsivenessReply = AtomicBoolean(false)
+            view.evaluateJavascript("1 + 1") { responsivenessReply.set(true) }
+            view.postDelayed({
+                if (!responsivenessReply.get() && view.url == finishedUrl) {
+                    BoxDiagnosticLogger.record(
+                        this@IsolatedBoxActivity, boxId.orEmpty(),
+                        "isolated_renderer_unresponsive_suspected", finishedUrl,
+                        "Sem resposta ao JavaScript em 3s; sem reload automático.",
+                        "ERROR"
+                    )
+                }
+            }, 3_000L)
+            view.postDelayed({
+                if (view.url == finishedUrl) {
+                    view.evaluateJavascript(
+                        """(function(){
+                            var b=document.body;
+                            if(!b) return true;
+                            var meaningful=b.querySelector('canvas,video,svg,iframe,img,input,button,[role="button"]');
+                            return b.children.length===0 && !(b.innerText||'').trim() && !meaningful;
+                        })()""".trimIndent()
+                    ) { result ->
+                        if (result == "true") {
+                            BoxDiagnosticLogger.record(
+                                this@IsolatedBoxActivity, boxId.orEmpty(),
+                                "isolated_blank_dom_suspected", finishedUrl,
+                                "DOM sem conteúdo após 8s; nenhuma recarga automática foi feita.",
+                                "WARN"
+                            )
+                        }
+                    }
+                }
+            }, 8_000L)
             VeniceKeyboardPolicy.install(view, url)
             onFinished(view)
         }
